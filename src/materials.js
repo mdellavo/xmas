@@ -171,3 +171,29 @@ export function bulbMat(intensity = 4, mode = 0, speed = 1) {
     }`
   });
 }
+
+// ---------------------------------------------------------------- settling snow
+// Upward-facing surfaces gather patchy snow as U.settle rises (0 indoors, creeping up over an outdoor visit).
+export function settleSnow(...mats) {
+  for (const mat of mats) {
+    const prev = mat.onBeforeCompile;
+    mat.onBeforeCompile = (s, r) => {
+      if (prev) prev.call(mat, s, r);
+      if (!s.fragmentShader.includes('varying vec3 vPW')) injectWorldPos(s);
+      s.uniforms.uSettle = U.settle;
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSettle;')
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        if(uSettle > .001){
+          vec3 wN = normal*mat3(viewMatrix);
+          float up = smoothstep(.4,.85,wN.y);
+          float n = n2(vPW.xz*2.7)*.55 + n2(vPW.xz*9.3 + 3.)*.45;
+          float thr = 1.25 - uSettle*1.1;
+          float k = up*smoothstep(thr, thr+.18, n+.1);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86,.9,1.), k*.92);
+        }`);
+    };
+    const key = prev ? prev.toString() : '';
+    mat.customProgramCacheKey = () => 'settle|' + mat.type + '|' + key;
+  }
+}
+settleSnow(MAT.bark, MAT.shingle, MAT.pine, MAT.planks, MAT.darkWood, MAT.stone, MAT.metal, MAT.boards, MAT.log, MAT.brick, MAT.trim);

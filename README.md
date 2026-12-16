@@ -1,6 +1,6 @@
 # Winter lights
 
-A full-screen WebGL slideshow of cozy Christmas scenes, built with three.js. Twenty-two scenes drift past with a slowly wandering camera, glowing and twinkling lights, falling snow, synthesized carols and ambient sound, plus a few hidden easter eggs.
+A full-screen WebGL slideshow of cozy Christmas scenes, built with three.js. Thirty-two scenes drift past with a slowly wandering camera, glowing and twinkling lights, falling snow, synthesized carols and ambient sound, plus a few hidden easter eggs.
 
 Live at https://xmas.quuux.org
 
@@ -15,7 +15,7 @@ Live at https://xmas.quuux.org
 | `M` | Music on or off |
 | `N` | Ambient sound on or off |
 
-Add `#s3` (any scene number from 0 to 21) to the URL to start on a particular scene.
+Add `#s3` (any scene number from 0 to 31) to the URL to start on a particular scene.
 
 Add `?date=12-24` or `?date=12-31T23:59:20` to the URL to pretend it's another day or time, to try the date-based surprises.
 
@@ -56,14 +56,17 @@ src/
   ui.js                 title and hint overlays
   style.css
   audio/music.js        Web Audio synthesized carols, choir and ambience
-  fx/                   depth of field, fireworks, shooting stars, Santa's sleigh, light shafts, sparks, breath
+  fx/                   depth of field (hexagonal bokeh), fireworks, sky events, light shafts, sparks, breath,
+                        footprints, wind gusts, reflective water
   props/                buildings, decorations, animals and people
-  scenes/               one module per scene, plus the shared scene shell
+  scenes/               one module per scene, plus the shared scene shell and an interior-room helper
   util/random.js        seeded RNG, value noise, easing
 public/
   assets/               models and HDRIs, copied to dist/ unchanged
   CNAME                 custom domain for GitHub Pages
 ```
+
+Some effects depend on the visit rather than the scene. Outdoors, snow slowly settles on upward-facing surfaces, and a gust of wind sweeps through now and then. Some visits begin at blue hour and darken into night, and some get a frosted lens. Fires shimmer the air above them. On Christmas morning (6–11 am on 25 December) the outdoor skies show a dawn glow.
 
 Scenes are built lazily: the first one at boot, the rest in idle time in the background.
 

@@ -18,12 +18,17 @@ export class DofPass extends Pass {
         // rotate the spiral per pixel so small bright lights fill a smooth disc instead of a sparse, blocky pattern
         float rot = 6.2832*fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
         for(int i=0;i<64;i++){
-          float fi = float(i), r = sqrt((fi+.5)/64.)*9., a = fi*2.39996 + rot;
+          float fi = float(i), a = fi*2.39996 + rot;
+          // hexagonal aperture: stretch the disc sample out to the hexagon's edge at this angle
+          float hx = .866/cos(mod(a + .2618, 1.0472) - .5236);
+          float r = sqrt((fi+.5)/64.)*9.*hx;
           vec2 uv = vUv + vec2(cos(a),sin(a))*r/uRes;
           float sz = lin(texture2D(tDepth, uv).r), sc = coc(sz);
           if(sz > z) sc = min(sc, cc*1.5 + .5);
           float w = smoothstep(r-1.5, r+.5, sc);
-          acc += texture2D(tColor, uv).rgb*w; ws += w;
+          vec3 s = texture2D(tColor, uv).rgb;
+          w *= 1. + 1.5*smoothstep(1., 4., dot(s, vec3(.3,.5,.2)))*min(sc/4., 1.);   // bright points bloom into crisp bokeh
+          acc += s*w; ws += w;
         }
         gl_FragColor = vec4(acc/ws, c0.a);
       }`

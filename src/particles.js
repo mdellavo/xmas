@@ -59,8 +59,12 @@ export function smoke(S, pos, { count = 70, height = 7, spread = 1.4, size = 1.6
     void main(){
       float life = fract(uTime*uRate + aSeed);
       vec3 p = position + vec3(0., life*uH, 0.) + uWind*life*life*uH*(.6+uGust*.9);
-      p.x += sin(life*5.+aSeed*20.+uTime*.7)*life*.35*uGust*uS;
-      p.x += sin(aSeed*40.+uTime*.7)*life*uS; p.z += cos(aSeed*23.+uTime*.6)*life*uS;
+      // curl: each puff spirals out as it rises, with slower eddies on top
+      float sw = life*5.5 + aSeed*25. + uTime*.35;
+      float rad = life*uS*(.45 + .35*sin(aSeed*13. + uTime*.2));
+      p.xz += vec2(cos(sw), sin(sw))*rad;
+      p.x += sin(life*3.1 + uTime*.45 + aSeed*7.)*life*life*uS*.8 + sin(life*5.+aSeed*20.+uTime*.7)*life*.35*uGust*uS;
+      p.z += cos(life*2.7 + uTime*.38 + aSeed*11.)*life*life*uS*.6;
       vec4 mvPosition = modelViewMatrix*vec4(p,1.);
       gl_PointSize = min(uSize*(.35+life*2.)*uProj/max(-mvPosition.z,.1), 300.);
       vA = smoothstep(0.,.1,life)*(1.-life); vL = life;
@@ -93,7 +97,7 @@ export const FIRE_FRAG = `uniform float uTime, uSeed, uI; varying vec2 vUv;
     gl_FragColor=vec4(c*f*uI,1.);
   }`;
 export function fire(S, pos, { scale = 1, light = true, intensity = 30, embers = true, ups, shadow = false, lightOffset = new V3(0, 0.6, 0) } = {}) {
-  const g = new THREE.Group(); g.position.copy(pos); g.scale.setScalar(scale); S.add(g);
+  const g = new THREE.Group(); g.position.copy(pos); g.scale.setScalar(scale); S.add(g); g.userData.haze = scale;   // the frame loop shimmers the air above it
   const pg = new THREE.PlaneGeometry(1.4, 1.8); pg.translate(0, 0.9, 0);
   for (let i = 0; i < 4; i++) {
     const m = new THREE.ShaderMaterial({

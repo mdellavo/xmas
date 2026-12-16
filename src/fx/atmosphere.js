@@ -127,3 +127,97 @@ export function sparks(S, ups, { center, box = new V3(10, 3, 10), count = 60, co
   const pts = new THREE.Points(g, m); pts.frustumCulled = false; S.add(pts);
   return pts;
 }
+
+// ---------------------------------------------------------------- footprints
+// Prints appear under whatever is being tracked, one per stride, alternating feet, then slowly fill back in.
+// trackers: [{ obj, hFn?, stride, width, size, active? }]
+export function footprints(S, ups, trackers, { max = 500, life = 40, color = 0x2a3858 } = {}) {
+  const geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  const aT = new THREE.InstancedBufferAttribute(new Float32Array(max).fill(-1e4), 1); aT.setUsage(THREE.DynamicDrawUsage);
+  geo.setAttribute('aT', aT);
+  const m = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    uniforms: { uTime: U.time, uLife: { value: life }, uCol: { value: new Col(color) } },
+    vertexShader: `attribute float aT; varying vec2 vUv; varying float vA; uniform float uTime, uLife;
+      void main(){ vUv = uv; float age = uTime - aT; vA = (1. - smoothstep(uLife*.35, uLife, age))*step(0., age);
+        gl_Position = projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.); }`,
+    fragmentShader: `varying vec2 vUv; varying float vA; uniform vec3 uCol;
+      void main(){ vec2 p = (vUv - .5)*vec2(2., 2.); p.y += .15;
+        float d = length(p*vec2(1.25, .8)), heel = length((p - vec2(0., -.62))*vec2(1.6, 1.6));
+        float a = max(smoothstep(.75, .45, d), smoothstep(.45, .25, heel)*.8);
+        if(a*vA < .01) discard;
+        gl_FragColor = vec4(uCol, a*vA*.55); }`,
+  });
+  const im = new THREE.InstancedMesh(geo, m, max); im.frustumCulled = false; im.renderOrder = 2; S.add(im);
+  const zero = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < max; i++) im.setMatrixAt(i, zero);
+  let n = 0; const st = trackers.map(() => ({ last: null, side: 1 })), P = new V3(), D = new V3(), q = new THREE.Quaternion(), Y = new V3(0, 1, 0), M = new THREE.Matrix4();
+  ups.push(t => {
+    trackers.forEach((tr, i) => {
+      const s = st[i];
+      if (!tr.obj.visible || (tr.active && !tr.active())) { s.last = null; return; }
+      tr.obj.getWorldPosition(P);
+      if (!s.last) { s.last = P.clone(); return; }
+      D.subVectors(P, s.last); D.y = 0; const d = D.length();
+      if (d < (tr.stride || 0.35)) return;
+      if (d > 3) { s.last.copy(P); return; }   // teleported (a new visit or a jump): no prints across the gap
+      D.normalize(); s.side = -s.side;
+      const yaw = Math.atan2(D.x, D.z), w = (tr.width || 0.12) * 0.5 * s.side;
+      const x = P.x + Math.cos(yaw) * w, z = P.z - Math.sin(yaw) * w, y = (tr.hFn ? tr.hFn(x, z) : P.y) + 0.02, sz = tr.size || 0.1;
+      q.setFromAxisAngle(Y, yaw); M.compose(new V3(x, y, z), q, new V3(sz * 0.7, 1, sz));
+      const k = n++ % max; im.setMatrixAt(k, M); aT.array[k] = t; aT.needsUpdate = true; im.instanceMatrix.needsUpdate = true;
+      s.last.copy(P);
+    });
+  });
+  return im;
+}
+
+// ---------------------------------------------------------------- wind gusts
+// Every so often a gust sweeps through: a sheet of blowing snow streams past the camera and powder
+// puffs off the trees. The burst level is left on sc._burst for the frame loop (wind sound, smoke, snowfall).
+export function gusts(S, ups, camera, { every = [22, 40], first = [6, 14] } = {}) {
+  const n = 900, g = new THREE.BufferGeometry(), p = new Float32Array(n * 3), sd = new Float32Array(n);
+  for (let i = 0; i < n; i++) { p[i * 3] = R(); p[i * 3 + 1] = R(); p[i * 3 + 2] = R(); sd[i] = R(); }
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('aSeed', new THREE.BufferAttribute(sd, 1));
+  const box = new V3(36, 9, 36), cam = new V3(), dir = new V3(1, 0, 0.3).normalize();
+  const m = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, fog: false,
+    uniforms: { uTime: U.time, uProj: U.proj, uB: { value: 0 }, uCam: { value: cam }, uBox: { value: box }, uDir: { value: dir }, uPh: { value: 0 } },
+    vertexShader: `attribute float aSeed; uniform float uTime, uProj, uB, uPh; uniform vec3 uCam, uBox, uDir; varying float vA;
+      void main(){
+        vec3 p = position*uBox;
+        p += uDir*uPh*(14. + aSeed*10.) + vec3(0., sin(uTime*2. + aSeed*30.)*.4 - uPh*1.2, cos(uTime*1.3 + aSeed*17.)*.5);
+        p = mod(p - (uCam - uBox*.5), uBox) + uCam - uBox*.5;
+        p.y = uCam.y - 2.5 + mod(p.y - uCam.y + 2.5, uBox.y);
+        vec4 mv = modelViewMatrix*vec4(p, 1.); float dz = -mv.z;
+        gl_PointSize = min((.025 + aSeed*.035)*uProj/max(dz, .1), 24.);
+        vA = uB*smoothstep(.5, 2., dz)*(1. - smoothstep(14., 18., dz))*(.4 + .6*aSeed);
+        gl_Position = projectionMatrix*mv; }`,
+    fragmentShader: `varying float vA; void main(){ float d = length(gl_PointCoord - .5); float a = smoothstep(.5, .1, d)*vA; if(a < .01) discard; gl_FragColor = vec4(vec3(.85,.9,1.), a*.8); }`,
+  });
+  const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.renderOrder = 9; S.add(pts);
+  pts.onBeforeRender = (r, sc, c) => cam.copy(c.position);
+  // powder puffs shaken off branches
+  const puffs = [];
+  for (let i = 0; i < 6; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow, color: 0xdfe6f4, transparent: true, depthWrite: false, opacity: 0 }));
+    sp.visible = false; S.add(sp); puffs.push({ sp, t0: -99, base: new V3() });
+  }
+  let seen = null, next = 0, t0 = -99, ph = 0;
+  const fw = new V3(), side = new V3();
+  ups.push((t, dt, sc) => {
+    if (!sc) return;
+    if (sc.seed !== seen) { seen = sc.seed; next = sc.t + first[0] + R() * (first[1] - first[0]); t0 = -99; ph = 0; }
+    if (sc.t > next) { t0 = sc.t; next = sc.t + every[0] + R() * (every[1] - every[0]); puffs.forEach((p, i) => { p.t0 = sc.t + 0.6 + i * 0.5 + R() * 0.4; p.placed = false; }); }
+    const k = (sc.t - t0) / 7, b = k > 0 && k < 1 ? Math.pow(Math.sin(k * Math.PI), 1.5) : 0;
+    sc._burst = b; m.uniforms.uB.value = b; ph += dt * (0.3 + b * 2.2); m.uniforms.uPh.value = ph;
+    camera.getWorldDirection(fw); fw.y = 0; fw.normalize(); side.set(-fw.z, 0, fw.x);
+    for (const p of puffs) {
+      const a = (sc.t - p.t0) / 3.5;
+      if (a < 0 || a > 1) { p.sp.visible = false; continue; }
+      if (!p.placed) { p.placed = true; const d = 9 + R() * 14; p.base.copy(camera.position).addScaledVector(fw, d).addScaledVector(side, (R() - 0.5) * d * 0.9); p.base.y = (sc.ground ? sc.ground(p.base.x, p.base.z) : 0) + 2.5 + R() * 4; }
+      p.sp.visible = true; p.sp.position.copy(p.base).addScaledVector(dir, a * 4).add(new V3(0, -a * 1.2, 0));
+      p.sp.scale.setScalar(1 + a * 5); p.sp.material.opacity = Math.sin(a * Math.PI) * 0.35;
+    }
+  });
+  return pts;
+}

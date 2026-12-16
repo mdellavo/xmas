@@ -15,23 +15,29 @@ export function sky(S, o) {
       uMoonDir: { value: new V3(...o.moon).normalize() }, uMoon: { value: o.moonI ?? 1 },
       uAur: { value: o.aurora || 0 }, uAurA: { value: o.aurA || C(.08, 1, .42) }, uAurB: { value: o.aurB || C(.55, .08, .85) },
       uStars: { value: o.stars ?? 1 }, uMilky: { value: o.milky ?? 1 }, uGlow: { value: new Col(o.glow || 0x000000) },
-      uSS0: { value: new V3(0, 1, 0) }, uSS1: { value: new V3(0, 1, 0) }, uSST: { value: -100 }, uSSD: { value: 1 },
+      uDusk: U.dusk, uDawn: U.dawn, uSS0: { value: new V3(0, 1, 0) }, uSS1: { value: new V3(0, 1, 0) }, uSST: { value: -100 }, uSSD: { value: 1 },
     },
     vertexShader: `varying vec3 vDir; void main(){ vDir=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-    fragmentShader: `uniform float uTime, uAur, uStars, uMilky, uMoon, uSST, uSSD; uniform vec3 uTop,uMid,uHor,uMoonDir,uAurA,uAurB,uGlow,uSS0,uSS1; varying vec3 vDir;
+    fragmentShader: `uniform float uTime, uAur, uStars, uMilky, uMoon, uSST, uSSD, uDusk, uDawn; uniform vec3 uTop,uMid,uHor,uMoonDir,uAurA,uAurB,uGlow,uSS0,uSS1; varying vec3 vDir;
     ${GLSL_NOISE}
     void main(){
       vec3 d = normalize(vDir); float h = d.y;
       vec3 col = mix(uHor, uMid, smoothstep(-.02,.25,h));
       col = mix(col, uTop, smoothstep(.22,.9,h));
       col += uGlow*exp(-max(h,0.)*9.);
+      // blue hour (or a Christmas-morning dawn): a deep blue sky with a warm band low on the horizon
+      if(uDusk > 0.){
+        float hz = exp(-max(h,0.)*6.), ah = .6 + .4*max(0., dot(normalize(d.xz+1e-4), normalize(vec2(-.3,-1.))));
+        vec3 band = mix(vec3(.62,.36,.42), vec3(1.,.66,.36), uDawn)*ah;
+        col = mix(col, mix(vec3(.05,.1,.26), vec3(.12,.2,.42), 1.-smoothstep(.05,.8,h)), uDusk*.75) + band*hz*uDusk*.75;
+      }
       // milky way
       vec3 ax = normalize(vec3(.35,.45,-.82));
       float band = exp(-pow(dot(d,ax),2.)*12.);
       float mw = fbm3(d*5.)*band;
       col += vec3(.18,.16,.32)*pow(mw*1.6,2.)*uMilky*smoothstep(0.,.35,h);
       // stars
-      float vis = smoothstep(.0,.18,h)*uStars;
+      float vis = smoothstep(.0,.18,h)*uStars*(1.-uDusk*.8);
       for(int l=0;l<2;l++){
         float sc = l==0 ? 160. : 380.;
         vec3 p = d*sc; vec3 c = floor(p); float r = h13(c+float(l)*17.31);
@@ -60,7 +66,7 @@ export function sky(S, o) {
           vec3 c = mix(uAurA, uAurB, smoothstep(.0,.2,dy));
           aur += c*cur*rays*mask*(1.-fi*.2);
         }
-        col += aur*uAur*smoothstep(-.02,.06,h);
+        col += aur*uAur*smoothstep(-.02,.06,h)*(1.-uDusk*.7);
       }
       // moon
       float md = dot(d, uMoonDir);

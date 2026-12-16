@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { V3, lerp, sstep } from './core.js';
-import { MAT } from './materials.js';
+import { MAT, settleSnow } from './materials.js';
 import { TEX } from './textures.js';
 import { R, fbm, rng, rr, vnoise } from './util/random.js';
 
@@ -105,6 +105,7 @@ MAT.frond.onBeforeCompile = s => {
   s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
     if(!gl_FrontFacing) diffuseColor.rgb *= vec3(.3,.42,.36);`);
 };
+settleSnow(MAT.frond);
 export function frondGeometry(info, r, snow, green, tip) {
   const pos = [], uv = [], col = [], nor = [], idx = []; let base = 0;
   info.forEach((t, ti) => {

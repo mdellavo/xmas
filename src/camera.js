@@ -15,7 +15,7 @@ export function updateCamera(sc) {
   const sp = 0.024;   // how fast the wandering evolves
   const a = lerp(o.angle[0], o.angle[1], drift(t * sp, 1)) + (F ? F.a : 0);
   const r = lerp(o.radius[0], o.radius[1], drift(t * sp * 0.8, 2));
-  const h = lerp(o.height[0], o.height[1], drift(t * sp * 0.9, 3));
+  const h = lerp(o.height[0], o.height[1], drift(t * sp * 0.9, 3)) + (F && o.relHeight ? F.p.y : 0);
   const P = o.pan || [0, 0, 0], tg = sc._tg || (sc._tg = new V3());
   tg.set(OT.x + (drift(t * sp * 0.7, 4) - 0.5) * 2 * P[0],
          OT.y + (drift(t * sp * 0.75, 5) - 0.5) * 2 * P[1],

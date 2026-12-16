@@ -25,12 +25,13 @@ export const finalMat = new THREE.ShaderMaterial({
   uniforms: {
     tA: { value: null }, tB: { value: null }, uMix: { value: 0 }, uMode: { value: 0 }, uTime: U.time, uFade: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) },
     uGradeA: { value: new THREE.Vector4(1, 1, 1, 1) }, uGradeB: { value: new THREE.Vector4(1, 1, 1, 1) }, uConA: { value: 1 }, uConB: { value: 1 },
-    uWhite: U.whiteout, uGlobe: U.globe,
+    uWhite: U.whiteout, uGlobe: U.globe, uFrost: { value: 0 }, uDuskF: { value: 0 },
+    uHaze: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) },
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`,
-  fragmentShader: `uniform sampler2D tA,tB; uniform float uMix,uMode,uTime,uFade,uConA,uConB,uWhite,uGlobe; uniform vec2 uRes; uniform vec4 uGradeA,uGradeB; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tA,tB; uniform float uMix,uMode,uTime,uFade,uConA,uConB,uWhite,uGlobe,uFrost,uDuskF; uniform vec2 uRes; uniform vec4 uGradeA,uGradeB; uniform vec4 uHaze[4]; varying vec2 vUv;
   ${GLSL_NOISE}
-  vec3 samp(sampler2D t, vec2 uv){ vec2 c=uv-.5; float k=dot(c,c)*.014;
+  vec3 samp(sampler2D t, vec2 uv){ vec2 c=uv-.5; float k=dot(c,c)*.022;
     return vec3(texture2D(t,uv-c*k).r, texture2D(t,uv).g, texture2D(t,uv+c*k).b); }
   vec3 blurS(sampler2D t, vec2 uv, float r){   // small disc blur for the defocus transition
     vec3 s = texture2D(t,uv).rgb; float n = 1.;
@@ -72,8 +73,14 @@ export const finalMat = new THREE.ShaderMaterial({
   }
   void main(){
     vec2 uv = vUv;
-    // snow-globe view: the frame seen through a glass sphere on a wooden base
     float asp = uRes.x/uRes.y;
+    // heat haze: shimmer the air above fires (x,y screen position, z size, w strength)
+    for(int i=0;i<4;i++){ vec4 H = uHaze[i]; if(H.w <= 0.) continue;
+      vec2 d = (vUv - H.xy)*vec2(asp,1.)/H.z;
+      float m = exp(-d.x*d.x*5.)*smoothstep(-.1,.35,d.y)*(1.-smoothstep(.6,2.4,d.y));
+      vec2 w = vec2(n2(vec2(d.x*9., d.y*5. - uTime*5.)), n2(vec2(d.x*7.+5., d.y*6. - uTime*6.3))) - .5;
+      uv += w*m*H.w*H.z*.05; }
+    // snow-globe view: the frame seen through a glass sphere on a wooden base
     vec2 gc = vec2(.5*asp + sin(uTime*1.7)*.006*uGlobe, .54 + sin(uTime*2.3+1.)*.004*uGlobe);
     vec2 lp = vec2(uv.x*asp, uv.y) - gc; float R = .4, k = length(lp)/R;
     vec3 col;
@@ -93,6 +100,18 @@ export const finalMat = new THREE.ShaderMaterial({
     } else col = scene(uv);
     // whiteout: everything softens toward the falling snow
     col = mix(col, vec3(.42,.46,.55), uWhite*.28);
+    // blue hour / dawn: lift the shadows a little
+    col = col*(1.+.2*uDuskF) + vec3(.012,.02,.045)*uDuskF;
+    // frost creeping in from the corners of a cold lens
+    if(uFrost > .001){
+      vec2 q = vUv*vec2(asp,1.);
+      float e = length((vUv-.5)*vec2(asp*.6,1.))*1.2;          // ~1 in the corners
+      float fr = fbm2(q*4.5)*.55 + fbm2(q*17.)*.3;
+      float fm = smoothstep(1.02-uFrost*.42, 1.2-uFrost*.3, e + fr*.45);
+      float feather = pow(fbm2(q*48.), 1.5) + pow(fbm2(q*120. + 3.), 3.)*.8;
+      float glint = step(.992, h12(floor(vUv*uRes*.5)))*(.6+.4*sin(uTime*3. + h12(floor(vUv*uRes*.5)+2.)*40.));
+      col = mix(col, col*.6 + vec3(.55,.64,.8)*(.3 + .9*feather) + glint*.5, fm*.55);
+    }
     vec2 c=vUv-.5; c.x*=asp;
     col *= mix(1., smoothstep(1.15,.25,length(c)), .55);
     col += (h12(vUv*uRes+fract(uTime*7.)*100.)-.5)*.028;

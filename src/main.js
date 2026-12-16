@@ -29,6 +29,16 @@ import { sceneIceGarden } from './scenes/icegarden.js';
 import { sceneLanternWood } from './scenes/lanternwood.js';
 import { sceneRooftops } from './scenes/rooftops.js';
 import { sceneSledHill } from './scenes/sledhill.js';
+import { sceneHarbour } from './scenes/harbour.js';
+import { sceneModelRailway } from './scenes/modelrailway.js';
+import { sceneArctic } from './scenes/arctic.js';
+import { sceneCanyon } from './scenes/canyon.js';
+import { sceneGreenhouse } from './scenes/greenhouse.js';
+import { sceneObservatory } from './scenes/observatory.js';
+import { scenePostOffice } from './scenes/postoffice.js';
+import { sceneBakery } from './scenes/bakery.js';
+import { sceneTreehouse } from './scenes/treehouse.js';
+import { sceneSleighRide } from './scenes/sleighride.js';
 import { hintEl, showTitle } from './ui.js';
 import { vn } from './util/random.js';
 
@@ -45,7 +55,7 @@ export let cur = /^#s\d+$/.test(location.hash) ? +location.hash.slice(2) : 0, nx
 export function go(i) {
   if (nxt >= 0) return;
   nxt = (i + scenes.length) % scenes.length; build(nxt); tr = 0; scenes[nxt].t = 0; scenes[nxt].seed = Math.random() * 500; Music.setAmbience(scenes[nxt].amb);
-  scenes[nxt].white = Math.random() < 0.05;   // a rare whiteout (outdoor scenes only)
+  visitRolls(scenes[nxt]);
   finalMat.uniforms.uMode.value = Math.floor(Math.random() * 4);
   showTitle(scenes[nxt].title);
 }
@@ -74,7 +84,7 @@ export function poke() { document.body.classList.remove('idle'); hintEl.classLis
 addEventListener('pointermove', poke);
 
 // ---------------------------------------------------------------- boot
-export const builders = [sceneCabin, sceneVillage, sceneTrain, sceneRoom, sceneLake, sceneToyShop, sceneChurch, sceneKitchen, sceneMarket, sceneRink, sceneBalcony, sceneReindeer, sceneSnowGlobe, sceneWorkshop, sceneBedroom, sceneLighthouse, sceneStation, sceneSkiLodge, sceneIceGarden, sceneLanternWood, sceneRooftops, sceneSledHill];
+export const builders = [sceneCabin, sceneVillage, sceneTrain, sceneRoom, sceneLake, sceneToyShop, sceneChurch, sceneKitchen, sceneMarket, sceneRink, sceneBalcony, sceneReindeer, sceneSnowGlobe, sceneWorkshop, sceneBedroom, sceneLighthouse, sceneStation, sceneSkiLodge, sceneIceGarden, sceneLanternWood, sceneRooftops, sceneSledHill, sceneHarbour, sceneModelRailway, sceneArctic, sceneCanyon, sceneGreenhouse, sceneObservatory, scenePostOffice, sceneBakery, sceneTreehouse, sceneSleighRide];
 export const scenes = new Array(builders.length);
 const BALCONY = builders.indexOf(sceneBalcony);
 function build(i) {
@@ -82,6 +92,8 @@ function build(i) {
     const sc = builders[i](); sc.t = 0; sc.seed = Math.random() * 500;
     sc.camera.aspect = innerWidth / innerHeight; sc.camera.updateProjectionMatrix();
     sc.fogD = sc.S.fog ? sc.S.fog.density : 0;
+    sc.haze = []; sc.S.traverse(o => { if (o.userData.haze) sc.haze.push(o); });
+    visitRolls(sc);
     scenes[i] = sc;
   }
   return scenes[i];
@@ -113,7 +125,30 @@ export async function boot() {
   }
   window.__built = true;
 }
-let stillK = 0, nyeShown = -1;
+let stillK = 0, nyeShown = -1, frostK = 0;
+// per-visit weather and light: a rare whiteout, sometimes blue hour, sometimes a frosted lens (outdoor scenes only)
+function visitRolls(sc) { sc.white = Math.random() < 0.05; sc.dusk = Math.random() < 0.25; sc.frost = Math.random() < 0.3; }
+const xmasMorning = () => { const d = DATE.now(); return d.getMonth() === 11 && d.getDate() === 25 && d.getHours() >= 6 && d.getHours() < 11; };
+// uniforms that belong to the scene being drawn (both scenes render during a transition)
+function perScene(sc) {
+  const out = !!sc.outdoor, morning = out && xmasMorning();
+  U.settle.value = out ? Math.min(0.8, sc.t / 50 * 0.8 + U.whiteout.value * 0.3) : 0;
+  U.dusk.value = morning ? 0.75 : out && sc.dusk ? 0.9 * Math.max(0, 1 - sc.t / (DUR + TR + 4)) : 0;
+  U.dawn.value = morning ? 1 : 0;
+}
+// heat haze: project the scene's fires to the screen, strongest (nearest) four
+const HV = new THREE.Vector3(), hazeTmp = [];
+function setHaze(sc, k) {
+  const H = finalMat.uniforms.uHaze.value; hazeTmp.length = 0;
+  for (const f of sc.haze || []) {
+    f.getWorldPosition(HV); HV.y += 1.45 * f.userData.haze;
+    const d = HV.distanceTo(sc.camera.position); HV.project(sc.camera);
+    if (HV.z > 1 || Math.abs(HV.x) > 1.3 || Math.abs(HV.y) > 1.3) continue;
+    hazeTmp.push([HV.x * 0.5 + 0.5, HV.y * 0.5 + 0.5, Math.min(0.6, f.userData.haze * 1.3 / d), k]);
+  }
+  hazeTmp.sort((a, b) => b[2] - a[2]);
+  for (let i = 0; i < 4; i++) { const h = hazeTmp[i]; if (h) H[i].set(...h); else H[i].set(0, 0, 1, 0); }
+}
 // New Year's Eve: head to the balcony just before midnight, count down the last ten seconds, then a finale
 function newYear(t) {
   const d = DATE.now(), mo = d.getMonth(), day = d.getDate(), h = d.getHours(), m = d.getMinutes(), sec = d.getSeconds();
@@ -137,22 +172,27 @@ export function frame() {
   const A0 = scenes[cur], wantWhite = EGG.snowUntil > t || (A0.white && A0.outdoor && A0.t > 2 && A0.t < DUR + 1);
   U.whiteout.value += ((wantWhite ? 1 : 0) - U.whiteout.value) * Math.min(1, dt * 0.35);
   U.globe.value += ((EGG.globe ? 1 : 0) - U.globe.value) * Math.min(1, dt * 1.5);
-  Music.level((1 - 0.5 * U.whiteout.value) * (1 - 0.85 * stillK)); Music.weather(U.whiteout.value);
+  U.burst.value = scenes[cur]._burst || 0; U.gust.value += U.burst.value * 2.2;
+  Music.level((1 - 0.5 * U.whiteout.value) * (1 - 0.85 * stillK)); Music.weather(Math.max(U.whiteout.value, U.burst.value * 0.7));
   if (DATE.nye || DATE.now().getMonth() === 0) newYear(t);
   fade = Math.min(1, fade + dt / 2.5);
   const A = scenes[cur];
   A.t += dt; A._dt = dt; for (const u of A.ups) u(t, dt, A); updateCamera(A);
   if (!paused && nxt < 0 && A.t > DUR) go(cur + 1);
-  const texA = renderScene(A, slots[curSlot]);
+  perScene(A); const texA = renderScene(A, slots[curSlot]);
   let texB = null;
   if (nxt >= 0) {
     const B = scenes[nxt]; B.t += dt; B._dt = dt; for (const u of B.ups) u(t, dt, B); updateCamera(B);
-    texB = renderScene(B, slots[1 - curSlot]);
+    perScene(B); texB = renderScene(B, slots[1 - curSlot]);
     tr = Math.min(1, tr + dt / TR);
   }
   finalMat.uniforms.tA.value = texA; finalMat.uniforms.tB.value = texB || texA;
   setGrade(finalMat.uniforms.uGradeA.value, 'uConA', A); setGrade(finalMat.uniforms.uGradeB.value, 'uConB', nxt >= 0 ? scenes[nxt] : A);
   finalMat.uniforms.uMix.value = nxt >= 0 ? tr : 0; finalMat.uniforms.uFade.value = fade;
+  setHaze(A, nxt >= 0 ? 1 - tr : 1);
+  frostK += (((A.outdoor && A.frost && !A.inside) ? Math.min(1, A.t / 14) * 0.75 : 0) + U.whiteout.value * 0.6 - frostK) * Math.min(1, dt * 0.5);
+  finalMat.uniforms.uFrost.value = Math.min(1, frostK) * (nxt >= 0 ? 1 - tr : 1);
+  perScene(A); finalMat.uniforms.uDuskF.value = U.dusk.value;
   renderer.setRenderTarget(null); fsq.render(renderer);
   if (nxt >= 0 && tr >= 1) { cur = nxt; nxt = -1; curSlot = 1 - curSlot; if (paused) scenes[cur].t = 0; }
   for (const sc of [A, nxt >= 0 ? scenes[nxt] : null]) if (sc && sc.S.fog && sc.fogD) sc.S.fog.density = sc.fogD * (1 + 2.2 * U.whiteout.value * (sc.outdoor ? 1 : 0.3));

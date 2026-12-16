@@ -18,7 +18,7 @@ import { fbm, pick, reseed } from '../util/random.js';
 import { shell, skyEggs } from './shell.js';
 
 // a two-faced platform clock that keeps the real time
-function stationClock(parent, pos, ups) {
+export function stationClock(parent, pos, ups) {
   const g = new THREE.Group(); g.position.copy(pos); parent.add(g);
   const face = canvasTex(256, 256, (c, w, h) => {
     c.fillStyle = '#f4ecd8'; c.beginPath(); c.arc(w / 2, h / 2, w / 2, 0, 7); c.fill();

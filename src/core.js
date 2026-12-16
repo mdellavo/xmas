@@ -7,6 +7,8 @@ export const $ = id => document.getElementById(id);
 export const U = { time: { value: 0 }, proj: { value: 800 }, gust: { value: 0.5 }, drift: { value: 0 }, party: { value: 0 } };
 // extra shared uniforms: whiteout (0..1 heavy-snow weather), snowT (snow clock that can freeze), globe (snow-globe view)
 U.whiteout = { value: 0 }; U.snowT = { value: 0 }; U.globe = { value: 0 };
+// per-render uniforms set for whichever scene is being drawn: settled snow (0..1), dusk light (0..1), dawn colours (0/1), wind gust burst (0..1)
+U.settle = { value: 0 }; U.dusk = { value: 0 }; U.dawn = { value: 0 }; U.burst = { value: 0 };
 
 // easter-egg triggers shared between modules (times are in U.time seconds)
 export const EGG = { santaAt: -1, snowUntil: -1, silentUntil: -1, finaleUntil: -1, globe: false };
