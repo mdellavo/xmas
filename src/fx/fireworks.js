@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Music } from '../audio/music.js';
-import { Col, U, V3 } from '../core.js';
+import { Col, EGG, U, V3 } from '../core.js';
 import { C } from '../palette.js';
 import { R, pick, rr } from '../util/random.js';
 
@@ -65,7 +65,7 @@ export function fireworks(S, ups, { center, spread = new V3(80, 15, 30), height 
       un.uRad.value[slot] = rr(radius[0], radius[1]); un.uType.value[slot] = R() < 0.35 ? 1 : 0; un.uStart.value[slot] = t;
       flash = { slot, t, col: c1 };
       if (sound) Music.boom(1.5 + o.length() / 340, sound * un.uRad.value[slot] / radius[1]);
-      next = t + rr(every[0], every[1]) * (R() < 0.2 ? 0.25 : 1);   // sometimes a quick double
+      next = t + rr(every[0], every[1]) * (R() < 0.2 ? 0.25 : 1) * (EGG.finaleUntil > t ? 0.15 : 1);   // sometimes a quick double; rapid fire for the New Year finale
     }
     if (L && flash) { const a = t - flash.t - 1.5; L.position.copy(un.uOrig.value[flash.slot]); L.color.copy(flash.col); L.intensity = a > 0 ? light * Math.exp(-a * 2.2) : 0; }
   });

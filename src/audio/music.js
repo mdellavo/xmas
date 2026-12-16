@@ -122,7 +122,7 @@ export const Music = (() => {
     return Math.max(melEnd, bt) + 3.5;   // breathe between carols
   }
   // ---- ambience: wind, fire crackle, distant sleigh bells, a steam train, fireworks
-  let amb = null, ambOn = true, ambLv = {};
+  let amb = null, ambOn = true, ambLv = {}, windBoost = 0, musicLv = 1;
   function noise(sec, brown) {
     const n = ctx.sampleRate * sec, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); let l = 0;
     for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; if (brown) { l = (l + 0.02 * w) / 1.02; d[i] = l * 3.5; } else d[i] = w; }
@@ -178,7 +178,7 @@ export const Music = (() => {
     }
   }
   function pumpAmb() {
-    const A = amb, t = ctx.currentTime, L = ambLv, w = L.wind || 0;
+    const A = amb, t = ctx.currentTime, L = ambLv, w = Math.min(1.2, (L.wind || 0) + windBoost);
     const gust = 0.5 + 0.5 * Math.sin(t * 0.13 + Math.sin(t * 0.37) * 2);
     A.wind.gain.setTargetAtTime(w * (0.25 + 0.55 * gust), t, 0.7);
     A.windBP.frequency.setTargetAtTime(250 + 450 * gust, t, 0.8);
@@ -190,6 +190,13 @@ export const Music = (() => {
     if ((L.bells || 0) > 0.02 && t > A.nextBells) { if (A.nextBells > 0) jingle(t + 0.1, L.bells); A.nextBells = t + 3 + Math.random() * 10; }
     if ((L.train || 0) > 0.02) trainSound(t, L.train);
     if ((L.church || 0) > 0.02 && t > (A.nextToll || 0)) { if (A.nextToll) toll(t + 0.1, L.church); A.tollN = (A.tollN || 0) + 1; A.nextToll = t + (A.tollN % 6 === 0 ? 16 : 3.4); }
+  }
+  // little sound effects for the easter eggs, sent through the distant ambience bus
+  function sfxOk() { return ctx && amb && ambOn && ctx.state === 'running'; }
+  function tone(t, f, dur, vol, type = 'sine', f1 = f) {
+    const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(0.06, dur * 0.3)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(amb.far); o.start(t); o.stop(t + dur + 0.05);
   }
   function toll(t, lv) {
     const g = gain(lv * 0.05); g.connect(amb.far);
@@ -229,6 +236,31 @@ export const Music = (() => {
     },
     setAmbientOn(v) { ambOn = v; if (amb) amb.bus.gain.setTargetAtTime(v ? 0.9 : 0, ctx.currentTime, 0.5); },
     setAmbience(l) { ambLv = l || {}; if (choirBus) choirBus.gain.setTargetAtTime(ambLv.choir || 0, ctx.currentTime, 1.5); },
+    level(v) { if (!ctx || Math.abs(v - musicLv) < 0.01) return; musicLv = v; bus.gain.setTargetAtTime(v, ctx.currentTime, 0.8); },
+    weather(w) { windBoost = w * 0.7; },
+    hoot() {   // a tawny owl: hoo ... hoo-hoo-hoooo
+      if (!sfxOk()) return; const t = ctx.currentTime + 0.05;
+      tone(t, 420, 0.5, 0.05, 'sine', 380);
+      for (const [d, f, l] of [[0.9, 400, 0.18], [1.15, 410, 0.18], [1.4, 420, 0.9]]) tone(t + d, f, l, 0.045, 'sine', f * 0.88);
+    },
+    cuckoo() {
+      if (!sfxOk()) return; const t = ctx.currentTime + 0.05;
+      for (let i = 0; i < 3; i++) { tone(t + i * 0.9, 784, 0.28, 0.05, 'triangle', 770); tone(t + i * 0.9 + 0.3, 622, 0.45, 0.05, 'triangle', 610); }
+    },
+    chime() {
+      if (!sfxOk()) return; const t = ctx.currentTime + 0.05;
+      [0, 4, 7, 12, 16, 19].forEach((m, i) => tone(t + i * 0.09, hz(84 + m), 1.6, 0.02, 'sine'));
+    },
+    whoosh() {   // a thrown snowball, then the soft thump
+      if (!sfxOk()) return; const t = ctx.currentTime;
+      const s = ctx.createBufferSource(); s.buffer = amb.white; const bp = filt('bandpass', 900, 1.2), g = gain(0);
+      bp.frequency.setValueAtTime(500, t); bp.frequency.exponentialRampToValueAtTime(1600, t + 0.9);
+      g.gain.linearRampToValueAtTime(0.05, t + 0.5); g.gain.linearRampToValueAtTime(0, t + 1.0);
+      s.connect(bp).connect(g).connect(amb.far); s.start(t, Math.random(), 1.1);
+      const s2 = ctx.createBufferSource(); s2.buffer = amb.brown; const g2 = gain(0); const lp = filt('lowpass', 300);
+      g2.gain.setValueAtTime(0, t + 1.05); g2.gain.linearRampToValueAtTime(0.5, t + 1.06); g2.gain.exponentialRampToValueAtTime(0.001, t + 1.4);
+      s2.connect(lp).connect(g2).connect(amb.far); s2.start(t + 1.0, Math.random(), 0.5);
+    },
     bells() { if (!ctx || ctx.state !== 'running' || !amb) return; for (let i = 0; i < 3; i++) jingle(ctx.currentTime + 0.05 + i * 0.6, 1.4); },
     boom(delay, size) {
       if (!ctx || !amb || !ambOn || ctx.state !== 'running') return;

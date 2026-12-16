@@ -14,9 +14,10 @@ export function snowman(parent, x, y, z, rotY = 0, s = 1) {
   for (const sx of [-0.08, 0.08]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 6), coal); e.position.set(sx, 1.7, 0.22); g.add(e); }
   for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), coal); b.position.set(0, 1.0 + i * 0.13, 0.35 - Math.abs(i - 1) * 0.02); g.add(b); }
   const nose = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.2, 10), new THREE.MeshStandardMaterial({ color: 0xd8601a, roughness: 0.6 })); nose.rotation.x = Math.PI / 2; nose.position.set(0, 1.63, 0.33); g.add(nose);
-  const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.24, 20), coal); hat.position.y = 1.95; g.add(hat);
-  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.025, 24), coal); brim.position.y = 1.83; g.add(brim);
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.163, 0.163, 0.05, 20), MAT.red); band.position.y = 1.87; g.add(band);
+  const hatG = new THREE.Group(); hatG.position.y = 1.83; g.add(hatG); g.userData.hat = hatG;   // grouped so the hat can blow away
+  const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.24, 20), coal); hat.position.y = 0.12; hatG.add(hat);
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.025, 24), coal); hatG.add(brim);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.163, 0.163, 0.05, 20), MAT.red); band.position.y = 0.04; hatG.add(band);
   const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.055, 10, 28), MAT.red); scarf.rotation.x = Math.PI / 2; scarf.position.y = 1.42; g.add(scarf);
   const tail = new THREE.Mesh(new RoundedBoxGeometry(0.11, 0.38, 0.04, 2, 0.015), MAT.red); tail.position.set(0.12, 1.25, 0.24); tail.rotation.z = 0.15; g.add(tail);
   for (const s of [-1, 1]) {

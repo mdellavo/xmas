@@ -12,6 +12,7 @@ import { shell } from './shell.js';
 import { sky } from '../sky.js';
 import { terrain } from '../terrain.js';
 import { R, pick, reseed, rr } from '../util/random.js';
+import { wanderingCat } from '../eggs/critters.js';
 
 // ================================================================ SCENE 5 — market street
 export function sceneMarket() {
@@ -50,6 +51,7 @@ export function sceneMarket() {
     const ph = R() * 6; ups.push(t => { sg.rotation.y = t * 0.12 + ph; sg.rotation.z = Math.sin(t * 0.5 + ph) * 0.05 * (0.4 + U.gust.value); });
   }
   snowfall(S, { center: new V3(-4, 8, 0), box: new V3(50, 22, 30), speed: 0.85, count: 6000 });
+  wanderingCat(S, ups, camera, [[new V3(-15, 0.02, 1.4), new V3(3, 0.02, -0.4)], [new V3(2, 0.02, 1.0), new V3(-15, 0.02, -0.6)]], { chance: 0.4 });
   hideGnome(S, ups, [[-9, 0.02, 2.7, 1.6], [-3, 0.02, -2.8, 1.2], [-12, 0.02, -2.6, 1.4], [-6.5, 0.02, 3.0, 1.8]], 1.3);
   return { title: 'The Christmas Market', S, camera, ups, exposure: 0.95, bloom: [0.42, 0.35, 1.0], dof: 0.35,
     amb: { bells: 0.7, wind: 0.2 },

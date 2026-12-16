@@ -1,6 +1,6 @@
 # Winter lights
 
-A full-screen WebGL slideshow of cozy Christmas scenes, built with three.js. Twelve scenes drift past with a slowly wandering camera, glowing and twinkling lights, falling snow, synthesized carols and ambient sound, plus a few hidden easter eggs.
+A full-screen WebGL slideshow of cozy Christmas scenes, built with three.js. Twenty-two scenes drift past with a slowly wandering camera, glowing and twinkling lights, falling snow, synthesized carols and ambient sound, plus a few hidden easter eggs.
 
 Live at https://xmas.quuux.org
 
@@ -15,7 +15,9 @@ Live at https://xmas.quuux.org
 | `M` | Music on or off |
 | `N` | Ambient sound on or off |
 
-Add `#s3` (any scene number from 0 to 11) to the URL to start on a particular scene.
+Add `#s3` (any scene number from 0 to 21) to the URL to start on a particular scene.
+
+Add `?date=12-24` or `?date=12-31T23:59:20` to the URL to pretend it's another day or time, to try the date-based surprises.
 
 ## Development
 
@@ -49,11 +51,12 @@ src/
   particles.js          snowfall, smoke, fire, candles
   camera.js             the floating camera: each parameter drifts on its own noise curve
   post.js               per-scene render targets, crossfade and final composite
-  eggs.js               easter eggs (gnome, elf, carolers, constellation, secret word, ...)
+  eggs.js               easter eggs (gnome, elf, carolers, constellation, ...)
+  eggs/                 typed secrets, critters (cats, penguins, owls, Rudolph) and mischief (snowballs, hats, cuckoo clock, mistletoe)
   ui.js                 title and hint overlays
   style.css
   audio/music.js        Web Audio synthesized carols, choir and ambience
-  fx/                   depth of field, fireworks, shooting stars and Santa's sleigh
+  fx/                   depth of field, fireworks, shooting stars, Santa's sleigh, light shafts, sparks, breath
   props/                buildings, decorations, animals and people
   scenes/               one module per scene, plus the shared scene shell
   util/random.js        seeded RNG, value noise, easing
@@ -62,13 +65,19 @@ public/
   CNAME                 custom domain for GitHub Pages
 ```
 
+Scenes are built lazily: the first one at boot, the rest in idle time in the background.
+
 Every scene module exports a builder that returns `{ S, camera, orbit, ups, ... }`. `S` is the three.js scene. `ups` is a list of per-frame update callbacks, each called as `(t, dt, sc)`, where `sc.t` is the time since the current visit to the scene began and `sc.seed` changes on every visit. Builders call `reseed(n)` first, so procedural placement is the same on every load.
 
 To add a scene, create a module in `src/scenes/`, then add its builder to the `builders` list in `src/main.js`.
 
 ## Easter eggs
 
-Spoilers: shooting stars, Santa's sleigh crossing the moon, distant fireworks, a constellation, a garden gnome hiding in every scene, an elf peeking out of a window, a runaway gingerbread man, popping presents, carolers, a sleigh landing on the cabin roof, and a secret word to type (it's in `src/eggs.js`).
+Spoilers: shooting stars, Santa's sleigh crossing the moon, distant fireworks, a constellation, a garden gnome hiding in every scene, an elf peeking out of a window, a runaway gingerbread man, popping presents, carolers, a sleigh landing on the cabin roof, a cat wandering through most scenes, penguins sliding across the ice, owls that turn to watch the camera, Rudolph's nose, snowball fights, snowmen losing their hats, a cuckoo clock that keeps real time, a kiss under the mistletoe, toys that come alive after hours, and the odd sudden whiteout.
+
+Some depend on the date: Santa always flies on Christmas Eve, and on New Year's Eve the slideshow jumps to the balcony for a countdown and a fireworks finale at midnight.
+
+Things to type (see `src/eggs/secrets.js`): `jingle`, `snow`, `hohoho`, `silent`, and the Konami code (↑ ↑ ↓ ↓ ← → ← → B A) for a snow-globe view.
 
 ## Assets
 

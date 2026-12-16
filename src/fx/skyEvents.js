@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Col, V3 } from '../core.js';
+import { Col, DATE, EGG, V3 } from '../core.js';
 import { TEX, canvasTex } from '../textures.js';
 import { R, rr } from '../util/random.js';
 
@@ -58,6 +58,8 @@ TEX.santa = canvasTex(2048, 400, (g, w, h) => {
   deer(1880, 180, 1.05, 0.4);   // the leader
 });
 export function santaFlyover(S, ups, camera, { moon = null, dist = 640, chance = 0.85, every = 75 } = {}) {
+  if (DATE.xmasEve) chance = 1;   // on Christmas Eve he always comes
+  let called = -1;
   const mat = new THREE.MeshBasicMaterial({ map: TEX.santa, transparent: true, depthWrite: false, fog: false, color: 0x060810, opacity: 0.95 });
   const W = 150, H = W * 400 / 2048;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H), mat); m.visible = false; m.renderOrder = -5; S.add(m);
@@ -69,7 +71,8 @@ export function santaFlyover(S, ups, camera, { moon = null, dist = 640, chance =
   let fly = null, last = -1, nextT = 0;
   const dirAt = (az, el) => new V3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el));
   ups.push(t => {
-    if (t - last > 1) { fly = null; nextT = R() < chance ? t + rr(3, 8) : Infinity; } last = t;
+    if (t - last > 1) { fly = null; nextT = R() < chance ? t + rr(3, 8) : Infinity; called = EGG.santaAt; } last = t;
+    if (EGG.santaAt > called) { called = EGG.santaAt; fly = null; nextT = t; }   // someone typed hohoho
     if (!fly && t >= nextT) {
       const f = new V3(); camera.getWorldDirection(f); let az = Math.atan2(f.z, f.x), el = rr(0.12, 0.2);
       if (moon) { const md = moon.clone().normalize(); const maz = Math.atan2(md.z, md.x); if (Math.abs(Math.atan2(Math.sin(maz - az), Math.cos(maz - az))) < 0.5) { az = maz; el = Math.asin(md.y) - 0.01; } }

@@ -13,6 +13,8 @@ import { shell, skyEggs } from './shell.js';
 import { sky } from '../sky.js';
 import { forest, mountains, terrain } from '../terrain.js';
 import { fbm, pick, reseed, rr } from '../util/random.js';
+import { blowHat, snowballs } from '../eggs/mischief.js';
+import { wanderingCat } from '../eggs/critters.js';
 
 // ================================================================ SCENE 2 — village square
 export function sceneVillage() {
@@ -56,7 +58,10 @@ export function sceneVillage() {
     lightString(S, [new V3(0, 12.3, 0).add(tops[i].clone().setY(0).multiplyScalar(0.12)), tops[i]], { perSeg: 34, sag: 0.8, colors: PAL.warm, size: 0.04, intensity: 5, mode: 0, wire: true });
   }
   snowfall(S, { center: new V3(0, 9, 0), box: new V3(64, 26, 64), speed: 0.8, count: 7000 });
-  snowman(S, 9.5, 0.06, 8.5, 0.8, 0.9);
+  const sm = snowman(S, 9.5, 0.06, 8.5, 0.8, 0.9);
+  blowHat(sm, ups, { chance: 0.35 });
+  snowballs(S, ups, camera, [{ c: new V3(9.5, 0.06 + 1.0, 8.5), r: 0.33 }]);
+  wanderingCat(S, ups, camera, [[new V3(5.5, 0.06, 13.5), new V3(14.5, 0.06, 4.5)], [new V3(13.5, 0.06, -3.5), new V3(6.5, 0.06, 12.5)]], { chance: 0.35 });
   mailbox(S, 12.0, 0.06, 4.2, 0.35);
   hideGnome(S, ups, [[8.0, 0.06, 10.6, 0.6], [11.3, 0.06, 2.6, 1.0], [4.6, 0.06, 7.7, 0.4], [13.4, 0.06, -2.5, 1.3]]);
   fireworks(S, ups, { center: new V3(-90, 10, -230), spread: new V3(80, 10, 30), height: [45, 75], radius: [12, 20], every: [8, 16], slots: 3, sound: 0.2, size: 0.6 });

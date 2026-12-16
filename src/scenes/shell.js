@@ -3,6 +3,7 @@ import { V3 } from '../core.js';
 import { constellation } from '../eggs.js';
 import { santaFlyover, shootingStars } from '../fx/skyEvents.js';
 import { makeEnv } from '../sky.js';
+import { nearFlakes } from '../fx/atmosphere.js';
 
 // ---------------------------------------------------------------- scene shell
 export function shell(o) {
@@ -29,5 +30,7 @@ export function skyEggs(sc, skyMat, moonDir, { santa = 0.45 } = {}) {
   shootingStars(skyMat, sc.ups, sc.camera);
   if (santa) santaFlyover(sc.S, sc.ups, sc.camera, { moon: new V3(...moonDir), chance: santa });
   constellation(sc.S, sc.ups, sc.camera);
+  nearFlakes(sc.S);
+  sc.ups.push((t, dt, scene) => { if (scene) scene.outdoor = true; });   // lets whiteouts find the outdoor scenes
 }
 // world-space smoke/steam from a moving emitter (CPU-simulated, small particle count)

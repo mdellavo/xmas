@@ -22,23 +22,78 @@ export function makeSlot() {
 }
 export const slots = [makeSlot(), makeSlot()];
 export const finalMat = new THREE.ShaderMaterial({
-  uniforms: { tA: { value: null }, tB: { value: null }, uMix: { value: 0 }, uTime: U.time, uFade: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) } },
+  uniforms: {
+    tA: { value: null }, tB: { value: null }, uMix: { value: 0 }, uMode: { value: 0 }, uTime: U.time, uFade: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) },
+    uGradeA: { value: new THREE.Vector4(1, 1, 1, 1) }, uGradeB: { value: new THREE.Vector4(1, 1, 1, 1) }, uConA: { value: 1 }, uConB: { value: 1 },
+    uWhite: U.whiteout, uGlobe: U.globe,
+  },
   vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`,
-  fragmentShader: `uniform sampler2D tA,tB; uniform float uMix,uTime,uFade; uniform vec2 uRes; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tA,tB; uniform float uMix,uMode,uTime,uFade,uConA,uConB,uWhite,uGlobe; uniform vec2 uRes; uniform vec4 uGradeA,uGradeB; varying vec2 vUv;
   ${GLSL_NOISE}
   vec3 samp(sampler2D t, vec2 uv){ vec2 c=uv-.5; float k=dot(c,c)*.014;
     return vec3(texture2D(t,uv-c*k).r, texture2D(t,uv).g, texture2D(t,uv+c*k).b); }
-  void main(){
-    vec3 col = samp(tA,vUv);
-    if(uMix>0.){
-      vec3 b = samp(tB,vUv);
-      vec2 q = vUv*vec2(uRes.x/uRes.y,1.);
+  vec3 blurS(sampler2D t, vec2 uv, float r){   // small disc blur for the defocus transition
+    vec3 s = texture2D(t,uv).rgb; float n = 1.;
+    for(int i=0;i<12;i++){ float a = float(i)*2.39996; float rr = r*sqrt((float(i)+.5)/12.); s += texture2D(t, uv + vec2(cos(a),sin(a))*rr*vec2(uRes.y/uRes.x,1.)).rgb; n += 1.; }
+    return s/n; }
+  // per-scene grade: x,y,z tint, w saturation; contrast separately
+  vec3 grade(vec3 c, vec4 g, float con){ c *= g.xyz; float l = dot(c, vec3(.2126,.7152,.0722)); c = mix(vec3(l), c, g.w); return max(vec3(0.), (c-.5)*con+.5); }
+  vec3 scene(vec2 uv){
+    vec3 a = grade(samp(tA,uv), uGradeA, uConA);
+    if(uMix<=0.) return a;
+    vec3 b = grade(samp(tB,uv), uGradeB, uConB);
+    float m; vec3 col;
+    if(uMode < .5){                          // drifting noise dissolve
+      vec2 q = uv*vec2(uRes.x/uRes.y,1.);
       float n = fbm2(q*2.2+uTime*.05);
-      float m = smoothstep(n*.55, n*.55+.45, uMix);
-      col = mix(col,b,m);
-      col *= 1.+.12*sin(uMix*3.14159);
+      m = smoothstep(n*.55, n*.55+.45, uMix);
+      col = mix(a,b,m)*(1.+.12*sin(uMix*3.14159));
+    } else if(uMode < 1.5){                  // defocus: blur out, swap, blur back in
+      float r = sin(uMix*3.14159)*.022;
+      m = smoothstep(.3,.7,uMix);
+      col = mix(grade(blurS(tA,uv,r),uGradeA,uConA), grade(blurS(tB,uv,r),uGradeB,uConB), m);
+    } else if(uMode < 2.5){                  // a shower of snowflakes reveals the next scene
+      vec2 q = uv*vec2(uRes.x/uRes.y,1.)*14.;
+      vec2 id = floor(q), f = fract(q)-.5;
+      float th = h12(id)*.6 + (1.-uv.y)*.35;
+      float r = clamp((uMix*1.1 - th)*5., 0., 1.);
+      vec2 o = (vec2(h12(id+3.1), h12(id+7.7))-.5)*.3;
+      float d = length(f-o);
+      float flake = smoothstep(r*.75, r*.75-.08, d);
+      m = max(flake, step(th+.2, uMix*1.1));
+      col = mix(a,b,m) + vec3(.9,.95,1.)*flake*(1.-r)*.9;
+    } else {                                 // warm light flash with an anamorphic streak
+      m = smoothstep(.35,.65,uMix);
+      float f = pow(sin(uMix*3.14159), 2.);
+      col = mix(a,b,m);
+      col += vec3(1.,.82,.58)*f*(.35 + .9*exp(-abs(uv.y-.5)*14.)*exp(-abs(uv.x-.5)*1.5));
     }
-    vec2 c=vUv-.5; c.x*=uRes.x/uRes.y;
+    return col;
+  }
+  void main(){
+    vec2 uv = vUv;
+    // snow-globe view: the frame seen through a glass sphere on a wooden base
+    float asp = uRes.x/uRes.y;
+    vec2 gc = vec2(.5*asp + sin(uTime*1.7)*.006*uGlobe, .54 + sin(uTime*2.3+1.)*.004*uGlobe);
+    vec2 lp = vec2(uv.x*asp, uv.y) - gc; float R = .4, k = length(lp)/R;
+    vec3 col;
+    if(uGlobe > .001){
+      vec2 f = lp/R; f *= .78 + .22*dot(f,f);
+      vec2 guv = .5 + f*vec2(.5,.5);
+      vec3 inside = scene(clamp(guv, .001, .999));
+      inside += vec3(.9,.95,1.)*(smoothstep(.86,1.,k)*.25 + smoothstep(.12,.0,length(lp/R - vec2(-.42,.45)))*.5);
+      vec3 room = mix(vec3(.025,.018,.014), vec3(.09,.05,.03), smoothstep(-.1,.9,uv.y)) + vec3(.35,.2,.1)*exp(-k*k*1.2)*.25;
+      float by = (uv.y - (gc.y - R*1.22))/(R*.42), bx = abs(lp.x)/(R*(.78 - by*.12));
+      vec3 base = mix(vec3(.16,.08,.04), vec3(.32,.17,.08), by) * (.75+.25*n2(vec2(uv.x*40., uv.y*4.)));
+      base = mix(base, vec3(.9,.65,.25), smoothstep(.06,.0,abs(by-.82))*.8);
+      float inB = step(0.,by)*step(by,1.)*step(bx,1.);
+      vec3 g = mix(room, base, inB);
+      g = mix(g, inside, smoothstep(1.,.985,k));
+      col = mix(scene(uv), g, uGlobe);
+    } else col = scene(uv);
+    // whiteout: everything softens toward the falling snow
+    col = mix(col, vec3(.42,.46,.55), uWhite*.28);
+    vec2 c=vUv-.5; c.x*=asp;
     col *= mix(1., smoothstep(1.15,.25,length(c)), .55);
     col += (h12(vUv*uRes+fract(uTime*7.)*100.)-.5)*.028;
     gl_FragColor = vec4(col*uFade,1.);

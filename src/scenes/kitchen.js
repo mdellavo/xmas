@@ -16,6 +16,9 @@ import { sky } from '../sky.js';
 import { forest, terrain } from '../terrain.js';
 import { TEX, canvasTex } from '../textures.js';
 import { R, fbm, pick, reseed, rr } from '../util/random.js';
+import { frostGrow } from '../fx/atmosphere.js';
+import { cuckooClock } from '../eggs/mischief.js';
+import { wanderingCat } from '../eggs/critters.js';
 
 // ================================================================ SCENE — the gingerbread kitchen
 export function gingerbreadHouse(parent, x, y, z, rotY, ups) {
@@ -86,7 +89,7 @@ export function sceneKitchen() {
   const wf = new THREE.MeshStandardMaterial({ color: 0xece4d4, roughness: 0.5 });
   B(0.3, 0.08, wz1 - wz0 + 0.16, -X, wy0, (wz0 + wz1) / 2, wf); B(0.3, 0.08, wz1 - wz0 + 0.16, -X, wy1, (wz0 + wz1) / 2, wf);
   B(0.3, wy1 - wy0, 0.08, -X, (wy0 + wy1) / 2, wz0, wf); B(0.3, wy1 - wy0, 0.08, -X, (wy0 + wy1) / 2, wz1, wf); B(0.1, wy1 - wy0, 0.04, -X, (wy0 + wy1) / 2, (wz0 + wz1) / 2, wf);
-  const fg = new THREE.Mesh(new THREE.PlaneGeometry(wz1 - wz0, wy1 - wy0), frostGlass(wz1 - wz0, wy1 - wy0, { col: 0xdde6ff, bright: 0.5 })); fg.rotation.y = Math.PI / 2; fg.position.set(-X, (wy0 + wy1) / 2, (wz0 + wz1) / 2); S.add(fg);
+  const fg = new THREE.Mesh(new THREE.PlaneGeometry(wz1 - wz0, wy1 - wy0), frostGlass(wz1 - wz0, wy1 - wy0, { col: 0xdde6ff, bright: 0.5 })); frostGrow(fg.material, ups); fg.rotation.y = Math.PI / 2; fg.position.set(-X, (wy0 + wy1) / 2, (wz0 + wz1) / 2); S.add(fg);
   B(0.36, 0.05, wz1 - wz0 + 0.3, -X + 0.12, wy0 - 0.04, (wz0 + wz1) / 2, wf);
   candle(S, -X + 0.16, wy0, 0.6, 0.18);
   const ws = new THREE.Group(); ws.position.set(-X + 0.12, wy1 - 0.25, 0.15); S.add(ws);
@@ -106,6 +109,9 @@ export function sceneKitchen() {
   lightString(S, [new V3(-2.9, 2.22, Z0 + 0.27), new V3(0.7, 2.22, Z0 + 0.27)], { perSeg: 36, sag: 0.08, colors: PAL.multi, size: 0.022, intensity: 5, random: true });
   garland(S, catenary(new V3(-2.9, 2.3, Z0 + 0.3), new V3(0.7, 2.3, Z0 + 0.3), 0.18, 10), { thick: 0.06, lights: false });
   model(S, 'tea_set_01', { pos: [-1.9, 0.93, Z0 + 0.32], scale: 0.85 });
+  cuckooClock(S, new V3(2.05, 1.95, Z0), 0, ups);
+  smoke(S, new V3(1.65, 1.12, Z0 + 0.38), { count: 26, height: 0.7, spread: 0.1, size: 0.18, color: 0xd8dce6, opacity: 0.16, rate: 0.22, wind: new V3(0.04, 0, 0.06) });
+  wanderingCat(S, ups, camera, [[new V3(2.9, 0, -1.6), new V3(-2.8, 0, -1.4)]], { chance: 0.4, color: 0x8a8a90 });
   runawayGingerbread(S, ups, -2.8, 1.0, 0.93, Z0 + 0.58);
   hideGnome(S, ups, [[0.6, 0.93, Z0 + 0.38, 0.2], [0.35, 0, 0.55, 0.3], [-2.6, 0, -1.4, 0.8], [2.4, 0, 1.6, -0.6]], 0.6);
   model(S, 'jug_01', { pos: [-0.5, 0.93, Z0 + 0.3], rotY: 0.6 });

@@ -14,6 +14,7 @@ import { sky } from '../sky.js';
 import { forest, mountains, terrain } from '../terrain.js';
 import { TEX } from '../textures.js';
 import { fbm, reseed } from '../util/random.js';
+import { owlPine, rudolph } from '../eggs/critters.js';
 
 // ================================================================ SCENE — reindeer in the clearing
 export function sceneReindeer() {
@@ -29,7 +30,8 @@ export function sceneReindeer() {
   forest(S, { count: 700, rMin: 15, rMax: 130, hFn, avoid: (x, z) => x < -8 && Math.abs(z + 0.6 * x) < 4 });
   // the sleigh, the team and their tracks
   sleigh(S, { x: -2.2, y: hFn(-2.2, -0.5), z: -0.5, rotY: 0.75, ups });
-  reindeer(S, { x: 0.4, y: hFn(0.4, 1.9), z: 1.9, rotY: 0.75, s: 1, ups, harness: true, graze: false });
+  rudolph(reindeer(S, { x: 0.4, y: hFn(0.4, 1.9), z: 1.9, rotY: 0.75, s: 1, ups, harness: true, graze: false }), ups);
+  owlPine(S, ups, camera, { x: -7.5, y: hFn(-7.5, -6.5), z: -6.5, rotY: 0.75, perch: 3.2 });
   for (const s2 of [-1, 1]) { const a = new V3(-1.55 + s2 * 0.4, 0.75, 0.6), b = new V3(0.15 + s2 * 0.25, 1.1, 1.6); const tr = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([a, a.clone().lerp(b, 0.5).add(new V3(0, -0.1, 0)), b]), 10, 0.012, 5), new THREE.MeshStandardMaterial({ color: 0x3a1a0a, roughness: 0.7 })); S.add(tr); }
   reindeer(S, { x: 4.5, y: hFn(4.5, -4), z: -4, rotY: -2.2, s: 0.95, ups });
   reindeer(S, { x: -6, y: hFn(-6, 4.5), z: 4.5, rotY: 2.6, s: 1.05, ups });

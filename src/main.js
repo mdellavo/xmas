@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { loadAssets } from './assets.js';
 import { Music } from './audio/music.js';
 import { updateCamera } from './camera.js';
-import { $, DUR, TR, U } from './core.js';
-import { partyUntil, secretKey } from './eggs.js';
+import { $, DATE, DUR, EGG, TR, U } from './core.js';
+import { partyUntil, secretKey } from './eggs/secrets.js';
 import { finalMat, fsq, renderScene, slots } from './post.js';
 import { MAXPR, PR, renderer, setPR } from './renderer.js';
 import { sceneBalcony } from './scenes/balcony.js';
@@ -19,6 +19,16 @@ import { sceneRoom } from './scenes/room.js';
 import { sceneToyShop } from './scenes/toyshop.js';
 import { sceneTrain } from './scenes/train.js';
 import { sceneVillage } from './scenes/village.js';
+import { sceneSnowGlobe } from './scenes/snowglobe.js';
+import { sceneWorkshop } from './scenes/workshop.js';
+import { sceneBedroom } from './scenes/bedroom.js';
+import { sceneLighthouse } from './scenes/lighthouse.js';
+import { sceneStation } from './scenes/station.js';
+import { sceneSkiLodge } from './scenes/skilodge.js';
+import { sceneIceGarden } from './scenes/icegarden.js';
+import { sceneLanternWood } from './scenes/lanternwood.js';
+import { sceneRooftops } from './scenes/rooftops.js';
+import { sceneSledHill } from './scenes/sledhill.js';
 import { hintEl, showTitle } from './ui.js';
 import { vn } from './util/random.js';
 
@@ -27,20 +37,21 @@ export function resize() {
   renderer.setPixelRatio(PR); renderer.setSize(w, h);
   for (const s of slots) { s.c.setPixelRatio(PR); s.c.setSize(w, h); }
   finalMat.uniforms.uRes.value.set(w * PR, h * PR);
-  for (const sc of scenes) { sc.camera.aspect = w / h; sc.camera.updateProjectionMatrix(); }
+  for (const sc of scenes) if (sc) { sc.camera.aspect = w / h; sc.camera.updateProjectionMatrix(); }
   U.proj.value = h * PR / (2 * Math.tan(THREE.MathUtils.degToRad(45) / 2));
 }
-export const scenes = [];
 // ---------------------------------------------------------------- UI
 export let cur = /^#s\d+$/.test(location.hash) ? +location.hash.slice(2) : 0, nxt = -1, tr = 0, curSlot = 0, paused = false, fade = 0;
 export function go(i) {
   if (nxt >= 0) return;
-  nxt = (i + scenes.length) % scenes.length; tr = 0; scenes[nxt].t = 0; scenes[nxt].seed = Math.random() * 500; Music.setAmbience(scenes[nxt].amb);
+  nxt = (i + scenes.length) % scenes.length; build(nxt); tr = 0; scenes[nxt].t = 0; scenes[nxt].seed = Math.random() * 500; Music.setAmbience(scenes[nxt].amb);
+  scenes[nxt].white = Math.random() < 0.05;   // a rare whiteout (outdoor scenes only)
+  finalMat.uniforms.uMode.value = Math.floor(Math.random() * 4);
   showTitle(scenes[nxt].title);
 }
 export function toggleFS() { try { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => { }); else document.exitFullscreen(); } catch { /* full screen not available (e.g. in an iframe) */ } }
 addEventListener('keydown', e => {
-  secretKey(e);
+  if (secretKey(e)) return;
   if (e.key === 'f' || e.key === 'F') toggleFS();
   else if (e.key === 'ArrowRight') go(cur + 1);
   else if (e.key === 'ArrowLeft') go(cur - 1);
@@ -63,37 +74,71 @@ export function poke() { document.body.classList.remove('idle'); hintEl.classLis
 addEventListener('pointermove', poke);
 
 // ---------------------------------------------------------------- boot
-export const builders = [sceneCabin, sceneVillage, sceneTrain, sceneRoom, sceneLake, sceneToyShop, sceneChurch, sceneKitchen, sceneMarket, sceneRink, sceneBalcony, sceneReindeer];
+export const builders = [sceneCabin, sceneVillage, sceneTrain, sceneRoom, sceneLake, sceneToyShop, sceneChurch, sceneKitchen, sceneMarket, sceneRink, sceneBalcony, sceneReindeer, sceneSnowGlobe, sceneWorkshop, sceneBedroom, sceneLighthouse, sceneStation, sceneSkiLodge, sceneIceGarden, sceneLanternWood, sceneRooftops, sceneSledHill];
+export const scenes = new Array(builders.length);
+const BALCONY = builders.indexOf(sceneBalcony);
+function build(i) {
+  if (!scenes[i]) {
+    const sc = builders[i](); sc.t = 0; sc.seed = Math.random() * 500;
+    sc.camera.aspect = innerWidth / innerHeight; sc.camera.updateProjectionMatrix();
+    sc.fogD = sc.S.fog ? sc.S.fog.density : 0;
+    scenes[i] = sc;
+  }
+  return scenes[i];
+}
+async function warm(sc) {
+  updateCamera(sc);
+  try { await renderer.compileAsync(sc.S, sc.camera); } catch { /* precompiling is only a warm-up; shaders still compile on first draw */ }
+}
+const idle = () => new Promise(r => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 400 }) : setTimeout(r, 50)));
 export const clock = new THREE.Clock();
 export let frames = 0, ftAcc = 0, lastAdj = 0;
 export async function boot() {
   const prog = $('prog');
   await loadAssets((d, n) => { prog.textContent = `unpacking ornaments ${d} of ${n}`; });
-  for (let i = 0; i < builders.length; i++) {
-    prog.textContent = `building scene ${i + 1} of ${builders.length}`;
-    await new Promise(r => requestAnimationFrame(r));
-    const sc = builders[i](); sc.t = 0; sc.seed = Math.random() * 500; scenes.push(sc);
-  }
-  resize();
-  addEventListener('resize', resize);
-  for (let i = 0; i < scenes.length; i++) {
-    prog.textContent = `warming up shaders ${i + 1} of ${scenes.length}`;
-    const sc = scenes[i]; updateCamera(sc);
-    try { await renderer.compileAsync(sc.S, sc.camera); } catch { /* precompiling is only a warm-up; shaders still compile on first draw */ }
-    renderScene(sc, slots[0]);
-    await new Promise(r => requestAnimationFrame(r));
-  }
+  cur = Math.min(cur, builders.length - 1);
+  prog.textContent = 'building the first scene';
+  await new Promise(r => requestAnimationFrame(r));
+  resize(); addEventListener('resize', resize);
+  const first = build(cur); await warm(first); renderScene(first, slots[0]);
   $('loader').classList.add('off');
-  cur = Math.min(cur, scenes.length - 1);
-  showTitle(scenes[cur].title); poke(); Music.setAmbience(scenes[cur].amb); window.__ready = true; window.__music = Music; window.__scenes = scenes;
+  showTitle(first.title); poke(); Music.setAmbience(first.amb); window.__ready = true; window.__music = Music; window.__scenes = scenes;
   clock.start();
   renderer.setAnimationLoop(frame);
+  // the other scenes are built one at a time while the first one plays, next-in-line first
+  for (let k = 1; k < builders.length; k++) {
+    const i = (cur + k) % builders.length;
+    await idle();
+    if (!scenes[i]) { build(i); await warm(scenes[i]); }
+  }
+  window.__built = true;
 }
+let stillK = 0, nyeShown = -1;
+// New Year's Eve: head to the balcony just before midnight, count down the last ten seconds, then a finale
+function newYear(t) {
+  const d = DATE.now(), mo = d.getMonth(), day = d.getDate(), h = d.getHours(), m = d.getMinutes(), sec = d.getSeconds();
+  if (mo === 11 && day === 31 && h === 23 && m === 59) {
+    if (sec >= 30 && cur !== BALCONY && nxt < 0 && nyeShown < 0) { nyeShown = 99; go(BALCONY); }
+    if (sec >= 50 && sec !== nyeShown) { nyeShown = sec; showTitle(String(60 - sec)); }
+  } else if (mo === 0 && day === 1 && h === 0 && m === 0 && sec < 2 && nyeShown !== 0) {
+    nyeShown = 0; showTitle('Happy New Year!'); EGG.finaleUntil = t + 25; Music.bells();
+  }
+}
+// per-scene colour grade: [r, g, b] tint, saturation, contrast
+function setGrade(v, con, sc) { const g = sc.grade || {}; const tn = g.tint || [1, 1, 1]; v.set(tn[0], tn[1], tn[2], g.sat ?? 1); finalMat.uniforms[con].value = g.con ?? 1; }
 export function frame() {
   const dt = Math.min(clock.getDelta(), 0.05);
   U.time.value += dt; const t = U.time.value;
   U.party.value += ((partyUntil > t ? 1 : 0) - U.party.value) * Math.min(1, dt * 1.2);
-  U.gust.value = Math.pow(vn(t * 0.11 + 3.3), 2) * 1.4; U.drift.value += (0.6 + U.gust.value) * dt;
+  U.gust.value = Math.pow(vn(t * 0.11 + 3.3), 2) * 1.4; U.drift.value += (0.6 + U.gust.value + U.whiteout.value * 2.5) * dt;
+  // easter-egg weather: whiteouts, the 'silent' freeze and the snow-globe view
+  stillK += ((EGG.silentUntil > t ? 1 : 0) - stillK) * Math.min(1, dt * 1.5);
+  U.snowT.value += dt * (1 - stillK);
+  const A0 = scenes[cur], wantWhite = EGG.snowUntil > t || (A0.white && A0.outdoor && A0.t > 2 && A0.t < DUR + 1);
+  U.whiteout.value += ((wantWhite ? 1 : 0) - U.whiteout.value) * Math.min(1, dt * 0.35);
+  U.globe.value += ((EGG.globe ? 1 : 0) - U.globe.value) * Math.min(1, dt * 1.5);
+  Music.level((1 - 0.5 * U.whiteout.value) * (1 - 0.85 * stillK)); Music.weather(U.whiteout.value);
+  if (DATE.nye || DATE.now().getMonth() === 0) newYear(t);
   fade = Math.min(1, fade + dt / 2.5);
   const A = scenes[cur];
   A.t += dt; A._dt = dt; for (const u of A.ups) u(t, dt, A); updateCamera(A);
@@ -106,9 +151,11 @@ export function frame() {
     tr = Math.min(1, tr + dt / TR);
   }
   finalMat.uniforms.tA.value = texA; finalMat.uniforms.tB.value = texB || texA;
+  setGrade(finalMat.uniforms.uGradeA.value, 'uConA', A); setGrade(finalMat.uniforms.uGradeB.value, 'uConB', nxt >= 0 ? scenes[nxt] : A);
   finalMat.uniforms.uMix.value = nxt >= 0 ? tr : 0; finalMat.uniforms.uFade.value = fade;
   renderer.setRenderTarget(null); fsq.render(renderer);
   if (nxt >= 0 && tr >= 1) { cur = nxt; nxt = -1; curSlot = 1 - curSlot; if (paused) scenes[cur].t = 0; }
+  for (const sc of [A, nxt >= 0 ? scenes[nxt] : null]) if (sc && sc.S.fog && sc.fogD) sc.S.fog.density = sc.fogD * (1 + 2.2 * U.whiteout.value * (sc.outdoor ? 1 : 0.3));
   // adaptive resolution
   frames++; ftAcc += dt;
   if (t - lastAdj > 3 && frames > 60) {

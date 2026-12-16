@@ -14,6 +14,9 @@ import { sky } from '../sky.js';
 import { forest, mountains, terrain } from '../terrain.js';
 import { TEX } from '../textures.js';
 import { fbm, reseed, rr } from '../util/random.js';
+import { lightShaft } from '../fx/atmosphere.js';
+import { blowHat, snowballs } from '../eggs/mischief.js';
+import { owlPine, wanderingCat } from '../eggs/critters.js';
 
 // ================================================================ SCENE 1 — cabin
 export function sceneCabin() {
@@ -98,7 +101,12 @@ export function sceneCabin() {
   for (const s2 of [-1, 1]) snowDrift(cab, s2 * (W / 2 + r + 0.05), 0, 0, D + 0.4, Math.PI / 2, 0.55, 1.1);
   groundTrack(S, [new V3(-0.3, 0, D / 2 + 2.5), new V3(0.2, 0, 9), new V3(-0.4, 0, 15), new V3(0.3, 0, 22), new V3(-0.2, 0, 30)], 0.6, TEX.footprints, hFn);
   groundTrack(S, [new V3(-32, 0, 26), new V3(-20, 0, 16), new V3(-11, 0, 9), new V3(-4.6, 0, 5.6)], 1.2, TEX.sledTracks, hFn, { opacity: 0.5, period: 1.5 });
-  snowman(S, 4.8, hFn(4.8, 7.5), 7.5, 0.3);
+  const sm = snowman(S, 4.8, hFn(4.8, 7.5), 7.5, 0.3);
+  blowHat(sm, ups);
+  wanderingCat(S, ups, camera, [[new V3(-4.3, 0.21, 4.1), new V3(4.4, 0.21, 4.3)], [new V3(4.4, 0.21, 4.0), new V3(-4.3, 0.21, 4.4)]]);
+  owlPine(S, ups, camera, { x: 10.5, y: hFn(10.5, -2), z: -2, rotY: 0.2, perch: 3.0 });
+  snowballs(S, ups, camera, [{ c: new V3(4.8, hFn(4.8, 7.5) + 1.12, 7.5), r: 0.36 }, { p: new V3(-1.3, 2.5, D / 2 + r + 0.02), n: new V3(0, 0, 1) }, { p: new V3(3.6, 0.9, D / 2 + r + 0.02), n: new V3(0, 0, 1) }]);
+  for (const x of [-2.4, 2.4]) lightShaft(cab, { pos: new V3(x, 2.4, D / 2 + r + 0.05), dir: new V3(0, -0.55, 1), length: 4.5, r0: 0.45, r1: 1.6, color: 0xffa860, intensity: 0.09, dust: 0.6 });
   reindeer(S, { x: -10.5, y: hFn(-10.5, -7.5), z: -7.5, rotY: 0.9, s: 0.95, ups });
   reindeer(S, { x: -8.6, y: hFn(-8.6, -9.6), z: -9.6, rotY: 2.4, s: 0.85, ups });
   rooftopSleigh(cab, ups, H + roofH + 0.42, -3.3, W / 2 - 1.3);

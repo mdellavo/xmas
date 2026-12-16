@@ -16,6 +16,7 @@ import { sky } from '../sky.js';
 import { forest, mountains, terrain } from '../terrain.js';
 import { TEX } from '../textures.js';
 import { R, fbm, reseed, rr } from '../util/random.js';
+import { slidingPenguin } from '../eggs/critters.js';
 
 // ================================================================ SCENE 3 — frozen lake
 export function sceneLake() {
@@ -94,6 +95,7 @@ export function sceneLake() {
   reindeer(S, { x: -9.5, y: hFn(-9.5, 27), z: 27, rotY: 1.9, s: 0.95, ups });
   reindeer(S, { x: -11.5, y: hFn(-11.5, 28.6), z: 28.6, rotY: 1.2, s: 0.85, ups });
   snowman(S, 7.5, hFn(7.5, 25.5), 25.5, -0.4, 0.9);
+  slidingPenguin(S, ups, { a: new V3(-13, 0, 5), c: new V3(-3, 0, 7.5), b: new V3(5, 0, 13), y: 0 });
   hideGnome(S, ups, [[6.0, hFn(6, 26.9), 26.9, 2.8], [-6, hFn(-6, 25.4), 25.4, 3.3], [2.5, hFn(2.5, 27.8), 27.8, 3.1]], 1.5);
   fireworks(S, ups, { center: new V3(70, 0, 260), spread: new V3(90, 10, 30), height: [50, 80], radius: [12, 20], every: [8, 16], slots: 3, sound: 0.2, size: 0.6 });
   skyEggs({ S, ups, camera }, skyM, [0.25, 0.32, 0.92]);

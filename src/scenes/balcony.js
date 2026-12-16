@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { model } from '../assets.js';
-import { V3, sstep } from '../core.js';
+import { DATE, V3, sstep } from '../core.js';
 import { hideGnome } from '../eggs.js';
 import { fireworks } from '../fx/fireworks.js';
 import { bulbs, catenary, flicker, lightString } from '../lights.js';
@@ -72,7 +72,7 @@ export function sceneBalcony() {
   const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.24, 0.38, 20), MAT.darkWood); pot.position.set(4.4, 0.19, -1.6); S.add(pot);
   const wl = new THREE.PointLight(0xffa860, 6, 0, 2); wl.position.set(0, 2.2, -1.5); S.add(wl); flicker(ups, wl, 6, 0.05, 0.4);
   // the show
-  fireworks(S, ups, { center: new V3(0, 0, 190), spread: new V3(90, 8, 30), height: [30, 60], radius: [20, 34], every: [1.8, 4], slots: 6, sound: 0.9, light: 1800, size: 1.3 });
+  fireworks(S, ups, { center: new V3(0, 0, 190), spread: new V3(90, 8, 30), height: [30, 60], radius: [20, 34], every: DATE.nye ? [0.8, 2] : [1.8, 4], slots: 6, sound: 0.9, light: 1800, size: DATE.nye ? 1.6 : 1.3 });
   snowfall(S, { center: new V3(0, 5, 2), box: new V3(30, 14, 30), speed: 0.5, count: 2200, size: [0.014, 0.034] });
   skyEggs(sc, skyM, MOON, { santa: 0.35 });
   hideGnome(S, ups, [[2.2, 0, 3.6, 3.3], [-3.5, 0, 3.8, 2.9], [4.6, 0, 2.4, 3.6]], 1.1);

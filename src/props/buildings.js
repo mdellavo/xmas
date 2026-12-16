@@ -107,9 +107,10 @@ export function groundTrack(S, pts, width, tex, hFn, { lift = 0.035, color = 0x4
 export function frostGlass(w, h, { col = 0xcfdcff, bright = 0.5, edge = 0.3, amount = 0.85 } = {}) {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    uniforms: { uSize: { value: new THREE.Vector2(w, h) }, uCol: { value: new Col(col).multiplyScalar(bright) }, uEdge: { value: edge }, uAmt: { value: amount } },
+    uniforms: { uSize: { value: new THREE.Vector2(w, h) }, uCol: { value: new Col(col).multiplyScalar(bright) }, uEdge0: { value: edge }, uAmt: { value: amount }, uGrow: { value: 1 } },
     vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-    fragmentShader: `uniform vec2 uSize; uniform vec3 uCol; uniform float uEdge, uAmt; varying vec2 vUv;
+    fragmentShader: `uniform vec2 uSize; uniform vec3 uCol; uniform float uEdge0, uAmt, uGrow; varying vec2 vUv;
+    #define uEdge (uEdge0*(.3+.7*uGrow))
     ${GLSL_NOISE}
     void main(){
       vec2 p=vUv*uSize;

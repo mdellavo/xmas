@@ -15,6 +15,10 @@ import { sky } from '../sky.js';
 import { paint, terrain } from '../terrain.js';
 import { TEX, canvasTex } from '../textures.js';
 import { pick, reseed, rr } from '../util/random.js';
+import { hsh } from '../util/random.js';
+import { frostGrow } from '../fx/atmosphere.js';
+import { blowHat, snowballs } from '../eggs/mischief.js';
+import { wanderingCat } from '../eggs/critters.js';
 
 // ================================================================ SCENE — the toy shop window
 export function teddy(parent, x, y, z, s = 1, color = 0x8a5a30, rotY = 0) {
@@ -27,7 +31,8 @@ export function teddy(parent, x, y, z, s = 1, color = 0x8a5a30, rotY = 0) {
   sp(0.022, 0, 0.55, 0.2, 1, 0.8, 1, DEER.dark);
   for (const s2 of [-1, 1]) {
     sp(0.055, s2 * 0.11, 0.67, 0, 1, 1, 0.6); sp(0.016, s2 * 0.055, 0.6, 0.13, 1, 1, 1, DEER.dark);
-    sp(0.07, s2 * 0.2, 0.3, 0.06, 0.8, 1.5, 0.8); sp(0.08, s2 * 0.12, 0.06, 0.12, 0.9, 0.8, 1.4);
+    const arm = sp(0.07, s2 * 0.2, 0.3, 0.06, 0.8, 1.5, 0.8); sp(0.08, s2 * 0.12, 0.06, 0.12, 0.9, 0.8, 1.4);
+    const sh = new THREE.Group(); sh.position.set(s2 * 0.15, 0.4, 0.05); g.add(sh); sh.add(arm); arm.position.sub(sh.position); (g.userData.arms ||= {})[s2] = sh;
   }
   const bow = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), MAT.red); bow.scale.set(2, 0.8, 0.6); bow.position.set(0, 0.42, 0.13); g.add(bow);
   return g;
@@ -88,7 +93,7 @@ export function sceneToyShop() {
   B(4.6, 0.12, 0.16, -1.0, 3.38, 0.02, trimM); B(4.6, 0.12, 0.16, -1.0, 0.72, 0.02, trimM); B(0.12, 2.7, 0.16, -3.25, 2.05, 0.02, trimM); B(0.12, 2.7, 0.16, 1.25, 2.05, 0.02, trimM);
   for (const xx of [-1.73, -0.27]) B(0.06, 2.6, 0.1, xx, 2.05, -0.02, trimM);
   B(4.9, 0.1, 0.4, -1.0, 0.66, 0.15, MAT.trim); const sillSnow = new THREE.Mesh(new RoundedBoxGeometry(4.8, 0.09, 0.35, 2, 0.03), MAT.snow); sillSnow.position.set(-1.0, 0.75, 0.15); S.add(sillSnow);
-  for (let i = 0; i < 3; i++) { const fg = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 2.56), frostGlass(1.42, 2.56, { col: 0xffe8d0, bright: 0.6, edge: 0.16, amount: 0.55 })); fg.position.set(-2.46 + i * 1.46, 2.05, -0.03); S.add(fg); }
+  for (let i = 0; i < 3; i++) { const fg = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 2.56), frostGlass(1.42, 2.56, { col: 0xffe8d0, bright: 0.6, edge: 0.16, amount: 0.55 })); frostGrow(fg.material, ups, { from: 0.4 }); fg.position.set(-2.46 + i * 1.46, 2.05, -0.03); S.add(fg); }
   const refl = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 2.6), new THREE.MeshStandardMaterial({ color: 0x8090b0, metalness: 1, roughness: 0.04, transparent: true, opacity: 0.12 })); refl.position.set(-1, 2.05, -0.04); S.add(refl);
   // door
   B(1.2, 2.5, 0.08, 2.65, 1.25, -0.2, new THREE.MeshStandardMaterial({ color: 0x5a0e10, roughness: 0.4 }));
@@ -113,7 +118,8 @@ export function sceneToyShop() {
   B(12, 4.2, 0.2, 0, 2.1, -4.1, wp); B(0.2, 4.2, 4, -5.6, 2.1, -2, wp); B(0.2, 4.2, 4, 5.6, 2.1, -2, wp);
   B(12, 0.2, 4.2, 0, 4.2, -2.1, new THREE.MeshStandardMaterial({ color: 0x3a2a20, roughness: 0.9 }));
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(12, 4.2), new THREE.MeshStandardMaterial({ map: TEX.floor, roughness: 0.4 })); fl.rotation.x = -Math.PI / 2; fl.position.set(0, 0.01, -2.1); S.add(fl);
-  for (const [x, z] of [[-2.5, -2.2], [1.5, -2.2]]) { const L = new THREE.PointLight(0xffb070, 7, 0, 2); L.position.set(x, 3.6, z); S.add(L); glow(S, new V3(x, 3.9, z), 0xffc080, 1.2, 0.6); const pend = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 10), MAT.lampGlass); pend.position.set(x, 3.85, z); S.add(pend); }
+  const shopLights = [];
+  for (const [x, z] of [[-2.5, -2.2], [1.5, -2.2]]) { const L = new THREE.PointLight(0xffb070, 7, 0, 2); shopLights.push(L); L.position.set(x, 3.6, z); S.add(L); glow(S, new V3(x, 3.9, z), 0xffc080, 1.2, 0.6); const pend = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 10), MAT.lampGlass); pend.position.set(x, 3.85, z); S.add(pend); }
   const spill = new THREE.PointLight(0xffa860, 8, 0, 2); spill.position.set(-1, 2.0, 1.6); S.add(spill); flicker(ups, spill, 8, 0.04, 0.5);
   // display platform with a toy train running round it
   B(4.4, 0.7, 1.7, -1.0, 0.35, -0.95, MAT.red);
@@ -138,8 +144,8 @@ export function sceneToyShop() {
   if (horse) horse.traverse(o => { if (o.isMesh && /base/.test(o.material.name)) o.visible = false; });
   for (const s2 of [-1, 1]) { const ap = []; for (let i = 0; i <= 12; i++) { const th = -0.75 + i / 12 * 1.5; ap.push(new V3(Math.sin(th) * 0.5, 0.52 - Math.cos(th) * 0.5, s2 * 0.06)); } rh.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ap), 24, 0.014, 6), MAT.red)); for (const xx of [-0.14, 0.14]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.12, 6), MAT.gold); post.position.set(xx, 0.08, s2 * 0.06); rh.add(post); } }
   ups.push(t => { rh.rotation.z = Math.sin(t * 0.75) * 0.07; });
-  teddy(S, -0.55, 0.7, -0.95, 1.2, 0x8a5a30, 0.15); teddy(S, 1.0, 0.7, -1.6, 0.8, 0xd8c8a8, -0.4);
-  for (let i = 0; i < 5; i++) toySoldier(S, -1.9 + i * 0.16, 0.7, -0.22, 0.9, 0);
+  const bigTed = teddy(S, -0.55, 0.7, -0.95, 1.2, 0x8a5a30, 0.15); teddy(S, 1.0, 0.7, -1.6, 0.8, 0xd8c8a8, -0.4);
+  const troop = []; for (let i = 0; i < 5; i++) troop.push(toySoldier(S, -1.9 + i * 0.16, 0.7, -0.22, 0.9, 0));
   model(S, 'rubber_duck_toy', { pos: [0.95, 0.7, -0.45], rotY: -0.6, scale: 0.7 }); model(S, 'rubber_duck_toy', { pos: [0.6, 0.7, -0.25], rotY: -1.2, scale: 0.45 });
   ['N', 'O', 'E', 'L'].forEach((l, i) => toyBlock(S, -0.95 + i * 0.17, 0.7, -0.2, 0.14, l, ['#b81c1c', '#1d55a8', '#1e7a3a', '#d89a18'][i], rr(-0.2, 0.2)));
   toyBlock(S, -0.78, 0.84, -0.2, 0.14, '★', '#6a2a8a', 0.1);
@@ -161,7 +167,10 @@ export function sceneToyShop() {
   // street: lamp, snowman, neighbours, drifts
   streetLamp(S, 5.6, 2.6, { ups, intensity: 14 });
   for (const x of [-4.4, 1.62]) { const br = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.35), MAT.metal); br.position.set(x, 3.05, 0.17); S.add(br); lantern(S, new V3(x, 2.62, 0.34), { scale: 1.6, light: true, intensity: 2.4, ups, glowSize: 0.8 }); }
-  snowman(S, -7.2, 0.16, 2.2, 0.5, 0.95);
+  const sm = snowman(S, -7.2, 0.16, 2.2, 0.5, 0.95);
+  blowHat(sm, ups, { chance: 0.35 });
+  snowballs(S, ups, camera, [{ c: new V3(-7.2, 0.16 + 1.07, 2.2), r: 0.34 }, { p: new V3(4.6, 2.4, 0.02), n: new V3(0, 0, 1) }, { p: new V3(-4.7, 2.2, 0.02), n: new V3(0, 0, 1) }]);
+  wanderingCat(S, ups, camera, [[new V3(-9, 0.16, 2.3), new V3(7, 0.16, 2.0)], [new V3(-3.1, 0.8, 0.2), new V3(1.3, 0.8, 0.2)]], { chance: 0.45 });
   snowDrift(S, -1.0, 0.16, 0.02, 4.2, 0, 0.42, 0.38); snowDrift(S, -5.3, 0.16, 0.05, 1.6, 0, 0.45, 0.7); snowDrift(S, 4.8, 0.16, 0.05, 1.8, 0, 0.4, 0.6);
   house(S, { x: -12.2, z: -3.5, w: 12, d: 7, h: 8.4, roofH: 3.2, wall: 0x8c2a1e, ups, colors: PAL.warm, y: 0.16 });
   house(S, { x: 12.2, z: -3.5, w: 12, d: 7, h: 9.2, roofH: 3.4, wall: 0xc08a2c, ups, colors: PAL.multi, y: 0.16 });
@@ -169,6 +178,18 @@ export function sceneToyShop() {
   groundTrack(S, [new V3(-14, 0, 3.6), new V3(-6, 0, 3.0), new V3(1, 0, 3.2), new V3(8, 0, 4.2), new V3(16, 0, 3.5)], 0.6, TEX.footprints, () => 0.17, { opacity: 0.5 });
   snowfall(S, { center: new V3(0, 6, 6), box: new V3(30, 14, 16), speed: 0.7, count: 3500 });
   skyEggs(sc, skyM, MOON, { santa: 0.3 });
+  // after hours: now and then the shop lights dim, the soldiers march and the big teddy waves
+  let seen = null, at = -1;
+  ups.push((t, dt, s) => {
+    if (!s) return;
+    if (s.seed !== seen) { seen = s.seed; at = hsh(s.seed * 8.1) < 0.4 ? 5 + hsh(s.seed * 2.9) * 2 : -1; }
+    const k = at > 0 ? s.t - at : -1, on = k < 0 ? 0 : Math.min(1, k / 1.2, Math.max(0, (7.5 - k) / 1.2));
+    for (const L of shopLights) L.intensity = 7 * (1 - 0.6 * on);
+    spill.intensity *= 1 - 0.55 * on;
+    troop.forEach((sd, i) => { const m = on > 0.9 ? k - 1.2 : 0; sd.position.x = -1.9 + i * 0.16 + Math.sin(m * 0.55) * 0.3 * on; sd.position.y = 0.7 + Math.abs(Math.sin(m * 5 + i)) * 0.015 * on; sd.rotation.z = Math.sin(m * 5 + i) * 0.08 * on; });
+    const arm = bigTed.userData.arms[-1]; arm.rotation.z = -2.3 * on + Math.sin(s.t * 7) * 0.3 * on; arm.rotation.x = -0.3 * on;
+    bigTed.rotation.y = 0.15 + 0.25 * on;
+  });
   hideGnome(S, ups, [[2.6, 0.16, 0.9, -0.3], [-4.9, 0.16, 1.0, 0.3], [4.4, 0.16, 1.4, -0.5]], 1.1);
   return { title: 'The Toy Shop Window', S, camera, ups, exposure: 1.0, bloom: [0.4, 0.3, 1.0], dof: 0.75,
     amb: { wind: 0.25, bells: 0.8 },

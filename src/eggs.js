@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { Music } from './audio/music.js';
 import { Col, U, V3, lerp } from './core.js';
 import { glow } from './lights.js';
 import { MAT } from './materials.js';
@@ -10,8 +9,8 @@ import { presents } from './props/decor.js';
 import { figure } from './props/people.js';
 import { GB_MAN } from './scenes/kitchen.js';
 import { TEX, canvasTex } from './textures.js';
-import { showTitle } from './ui.js';
 import { easeBack, easeIO, hsh, rng } from './util/random.js';
+import { breath } from './fx/atmosphere.js';
 
 // ---------------------------------------------------------------- easter eggs
 // ups callbacks receive (t, dt, sc): sc.t is the time since this visit began and sc.seed changes on every visit
@@ -110,6 +109,7 @@ export function carolers(parent, x, y, z, rotY, ups) {
       lantern(s.g, new V3(0.25, 1.72, 0.62), { scale: 1.8, light: true, intensity: 2.2, ups, glowSize: 0.9 });
     }
     singers.push({ ...s, ph: i * 1.3 });
+    breath(s.head, ups, { every: 3 + i * 0.4, ph: i * 1.1 });
   });
   ups.push(t => { for (const s of singers) { s.torso.rotation.z = Math.sin(t * 0.7 + s.ph) * 0.04; s.torso.rotation.x = 0.04 + Math.sin(t * 1.4 + s.ph) * 0.015; s.head.rotation.x = -0.15 + Math.sin(t * 1.4 + s.ph) * 0.03; } });
   return g;
@@ -232,13 +232,4 @@ export function constellation(S, ups, camera, chance = 0.3) {
     }
     mat.uniforms.uA.value = show ? easeIO((sc.t - 3) / 7) : 0;
   });
-}
-
-// secret word: type "jingle" and the snow swirls while every light flashes
-export let partyUntil = -1;
-export const SECRET = 'jingle'; let typed = '';
-export function secretKey(e) {
-  if (e.key.length !== 1) return;
-  typed = (typed + e.key.toLowerCase()).slice(-SECRET.length);
-  if (typed === SECRET) { partyUntil = U.time.value + 12; typed = ''; showTitle('Jingle all the way!'); Music.bells(); }
 }

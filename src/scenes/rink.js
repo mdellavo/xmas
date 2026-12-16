@@ -17,6 +17,8 @@ import { GLSL_NOISE } from '../shaders.js';
 import { sky } from '../sky.js';
 import { forest, mountains, terrain } from '../terrain.js';
 import { R, fbm, pick, reseed, rr } from '../util/random.js';
+import { breath } from '../fx/atmosphere.js';
+import { slidingPenguin } from '../eggs/critters.js';
 
 // ================================================================ SCENE — skating on the square
 export function sceneRink() {
@@ -88,6 +90,7 @@ export function sceneRink() {
     const kid = R() < 0.18, girl = R() < 0.5;
     const s2 = skater(S, { coat: pick(coats), hat: pick(coats), scarf: pick([0xc01010, 0xf0e8d8, 0x108030, 0xe0a020, 0x1a3a7a]), trousers: pick([0x1a1a24, 0x2a2a3a, 0x3a2a20, 0x14182a]),
       long: girl && R() < 0.6, ponytail: girl && R() < 0.5, scale: kid ? rr(0.66, 0.74) : rr(0.93, 1.04) });
+    breath(s2.head, ups, { every: rr(2.8, 4.2) });
     sk.push({ ...s2, a: rr(8.5, 11), b: rr(3.6, 5.2), th: R() * Math.PI * 2, v: rr(0.7, 1.05) * (R() < 0.85 ? 1 : -1) * (kid ? 0.85 : 1), ph: R() * 6, style: R() < 0.16 ? 2 : R() < 0.3 ? 1 : 0 });
   }
   ups.push((t, dt) => {
@@ -116,6 +119,7 @@ export function sceneRink() {
     const sn = new THREE.Mesh(new RoundedBoxGeometry(1.9, 0.07, 0.4, 2, 0.03), MAT.snow); sn.position.y = 0.52; bn.add(sn);
   }
   snowman(S, 15, 0, -2, -1.4);
+  slidingPenguin(S, ups, { a: new V3(-RW + 0.6, 0.06, -5.5), c: new V3(-1, 0.06, -1.2), b: new V3(RW - 1, 0.06, 5.6), y: 0.06, chance: 0.4 });
   fireworks(S, ups, { center: new V3(-60, 10, -260), spread: new V3(70, 10, 20), height: [50, 80], radius: [12, 20], every: [8, 16], slots: 3, sound: 0.25, size: 0.6 });
   snowfall(S, { center: new V3(0, 9, 0), box: new V3(64, 26, 64), speed: 0.75, count: 6500 });
   skyEggs(sc, skyM, MOON);

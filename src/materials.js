@@ -35,9 +35,13 @@ MAT.snow.onBeforeCompile = s => {
     vec3 V = normalize(cameraPosition - vPW);
     float tw = pow(max(0., sin(dot(V, vec3(r*60., h12(id+1.3)*60., 23.)) + uTime*(.5+r))), 30.);
     float dist = length(cameraPosition - vPW);
-    totalEmissiveRadiance += vec3(.85,.92,1.)*step(.975, r)*smoothstep(.16,.0,d)*tw*7.*smoothstep(22.,3.,dist);
+    totalEmissiveRadiance += vec3(.85,.92,1.)*step(.965, r)*smoothstep(.16,.0,d)*tw*8.*smoothstep(28.,3.,dist);
     diffuseColor.rgb *= .93 + .07*n2(vPW.xz*.35);
   }`);
+  // moonlit snow under slowly drifting cloud shadows
+  s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+  { float cl = fbm2(vPW.xz*.012 + vec2(uTime*.010, uTime*.004));
+    reflectedLight.directDiffuse *= mix(1., .5 + .5*smoothstep(.38, .62, cl), .7); }`);
 };
 MAT.pine = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, bumpMap: TEX.needle, bumpScale: 1.2 });
 MAT.pine.onBeforeCompile = s => {
@@ -62,6 +66,14 @@ MAT.wire = new THREE.MeshStandardMaterial({ color: 0x0c120c, roughness: 0.6 });
 MAT.trim = new THREE.MeshStandardMaterial({ color: 0xeee6d6, roughness: 0.6 });
 MAT.lampGlass = new THREE.MeshStandardMaterial({ color: 0xffe0b0, emissive: 0xffa040, emissiveIntensity: 2.6, roughness: 0.3 });
 MAT.ice = new THREE.MeshStandardMaterial({ color: 0xcfe6ff, roughness: 0.06, metalness: 0.2, transparent: true, opacity: 0.8, envMapIntensity: 3 });
+MAT.ice.onBeforeCompile = s => {
+  injectWorldPos(s);
+  s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  { vec3 q = vPW*55.; vec3 id = floor(q); float r = h13(id);
+    vec3 V = normalize(cameraPosition - vPW);
+    float tw = pow(max(0., sin(dot(V, vec3(r*80., h13(id+2.1)*80., 31.)))), 40.);
+    totalEmissiveRadiance += vec3(.9,.95,1.)*step(.9, r)*tw*6.; }`);
+};
 MAT.greenery = new THREE.MeshStandardMaterial({ color: 0x0e3a1c, roughness: 0.85 });
 MAT.greenery.onBeforeCompile = s => {
   injectWorldPos(s);
@@ -80,17 +92,17 @@ export function wallMat(hex) {
 
 // window glow shader (shared)
 MAT.window = fogMat({
-  uniforms: { uTime: U.time, uI: { value: 1.5 } },
+  uniforms: { uTime: U.time, uI: { value: 1.5 }, uSeed: { value: -1 } },
   vertexShader: `varying vec2 vUv; varying vec3 vSeed;
   #include <fog_pars_vertex>
   void main(){ vUv=uv; vSeed=modelMatrix[3].xyz; vec4 mvPosition=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mvPosition;
   #include <fog_vertex>
   }`,
-  fragmentShader: `uniform float uTime; uniform float uI; varying vec2 vUv; varying vec3 vSeed;
+  fragmentShader: `uniform float uTime; uniform float uI; uniform float uSeed; varying vec2 vUv; varying vec3 vSeed;
   #include <fog_pars_fragment>
   float hs(vec3 p){ return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453); }
   void main(){
-    float s = hs(floor(vSeed*3.1)+.5);
+    float s = uSeed >= 0. ? uSeed : hs(floor(vSeed*3.1)+.5);   // windows on moving things need a fixed seed
     vec3 warm = mix(vec3(1.,.5,.17), vec3(1.,.36,.1), s);
     float fl = s>.55 ? .12*sin(uTime*(7.+s*5.)+s*30.)*sin(uTime*(3.1+s*2.)) + .06*sin(uTime*17.+s*9.) : 0.;
     vec2 uv=vUv;
@@ -114,6 +126,11 @@ MAT.window = fogMat({
     #include <fog_fragment>
   }`
 });
+
+// a window with its own fixed look, for windows that move (the train): the default seeds each window by its position
+export function windowMat(seed) {
+  const m = MAT.window.clone(); m.uniforms.uTime = U.time; m.uniforms.uSeed.value = seed % 1; return m;
+}
 
 // twinkling bulbs
 export const bulbMats = {};

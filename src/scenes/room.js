@@ -14,6 +14,9 @@ import { sky } from '../sky.js';
 import { forest, terrain } from '../terrain.js';
 import { TEX } from '../textures.js';
 import { R, fbm, pick, reseed, rr } from '../util/random.js';
+import { frostGrow, lightShaft } from '../fx/atmosphere.js';
+import { mistletoeCouple } from '../eggs/mischief.js';
+import { wanderingCat } from '../eggs/critters.js';
 
 // ================================================================ SCENE 4 — fireside room
 export function sceneRoom() {
@@ -56,7 +59,7 @@ export function sceneRoom() {
   wb(0.5, 0.07, ww + 0.4, -0.2, wy0 - 0.04, 0);
   const glass = new THREE.Mesh(new THREE.PlaneGeometry(ww, wy1 - wy0), new THREE.MeshStandardMaterial({ color: 0x8aa0c0, roughness: 0.05, metalness: 0.9, transparent: true, opacity: 0.1 }));
   glass.rotation.y = -Math.PI / 2; glass.position.set(0, (wy0 + wy1) / 2, 0); wg.add(glass);
-  const frost = new THREE.Mesh(new THREE.PlaneGeometry(ww, wy1 - wy0), frostGlass(ww, wy1 - wy0, { col: 0xdde6ff, bright: 0.55 })); frost.rotation.y = -Math.PI / 2; frost.position.set(-0.03, (wy0 + wy1) / 2, 0); wg.add(frost);
+  const frost = new THREE.Mesh(new THREE.PlaneGeometry(ww, wy1 - wy0), frostGlass(ww, wy1 - wy0, { col: 0xdde6ff, bright: 0.55 })); frostGrow(frost.material, ups); frost.rotation.y = -Math.PI / 2; frost.position.set(-0.03, (wy0 + wy1) / 2, 0); wg.add(frost);
   candle(S, X - 0.2, wy0, -1.6, 0.3); candle(S, X - 0.2, wy0, -1.3, 0.2);
   // curtains
   const cm = new THREE.MeshPhysicalMaterial({ color: 0x0f3a24, roughness: 0.8, sheen: 1, sheenColor: new Col(0x60c080), side: THREE.DoubleSide });
@@ -89,6 +92,9 @@ export function sceneRoom() {
   xmasTree(S, { x: -4.6, z: -3.7, height: 3.7, radius: 1.45, snow: 0, nBulbs: 520, nOrn: 140, colors: PAL.multi, bulbSize: 0.026, bulbI: 4.5, ups, lights: 2, lightI: 4, seed: 13, lightCol: 0xffb070 });
   presents(S, -4.6, -3.7, 9, 1.4, 0);
   popPresents(S, ups, -4.4, -3.2, 4, 1.75, 3, 2.6);
+  mistletoeCouple(S, ups, { x: 2.75, z: -4.85, rotY: 0.25, ceiling: H });
+  wanderingCat(S, ups, camera, [[new V3(X - 0.22, wy0 + 0.04, wz0 + 0.15), new V3(X - 0.22, wy0 + 0.04, wz1 - 0.15)]], { chance: 0.45, color: 0xc07a38 });
+  lightShaft(S, { pos: new V3(X + 0.3, wy1 - 0.2, (wz0 + wz1) / 2), dir: new V3(-1, -0.62, -0.1), length: 7, r0: 0.9, r1: 2.0, color: 0x9ab4ff, intensity: 0.06, dust: 0.8 });
   hideGnome(S, ups, [[-3.2, 0, -2.4, 0.5], [1.9, 0, -1.3, -0.5], [-2.3, 0, -4.7, 0.2], [0.9, 0.02, -3.9, 0]], 1.1);
   // armchairs
   const chairMat = new THREE.MeshPhysicalMaterial({ color: 0x6a1010, roughness: 0.75, sheen: 1, sheenColor: new Col(0xff7070), sheenRoughness: 0.4 });

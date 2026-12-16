@@ -7,20 +7,21 @@ import { R, rr } from './util/random.js';
 
 // ---------------------------------------------------------------- particles
 export function snowfall(S, { count = 7000, center = new V3(0, 8, 0), box = new V3(70, 30, 70), speed = 1, size = [0.018, 0.05], wind = 0.3, bright = 0.75, follow = false } = {}) {
-  const g = new THREE.BufferGeometry();
-  const p = new Float32Array(count * 3), s = new Float32Array(count), sd = new Float32Array(count);
+  const g = new THREE.BufferGeometry(), base = count; count = Math.round(count * 1.7);
+  const p = new Float32Array(count * 3), s = new Float32Array(count), sd = new Float32Array(count), ex = new Float32Array(count);
   for (let i = 0; i < count; i++) {
+    ex[i] = i < base ? -1 : R();   // flakes past the base count only fall in a whiteout
     p[i * 3] = center.x + (R() - 0.5) * box.x; p[i * 3 + 1] = center.y + (R() - 0.5) * box.y; p[i * 3 + 2] = center.z + (R() - 0.5) * box.z;
     s[i] = rr(size[0], size[1]) * (R() < 0.04 ? 2.2 : 1); sd[i] = R();
   }
-  g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('aSize', new THREE.BufferAttribute(s, 1)); g.setAttribute('aSeed', new THREE.BufferAttribute(sd, 1));
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('aSize', new THREE.BufferAttribute(s, 1)); g.setAttribute('aSeed', new THREE.BufferAttribute(sd, 1)); g.setAttribute('aEx', new THREE.BufferAttribute(ex, 1));
   const m = fogMat({
     transparent: true, depthWrite: false,
-    uniforms: { uTime: U.time, uProj: U.proj, uDrift: U.drift, uGust: U.gust, uParty: U.party, uC: { value: center }, uB: { value: box }, uSpeed: { value: speed }, uWind: { value: wind }, uBright: { value: bright } },
-    vertexShader: `attribute float aSize; attribute float aSeed; uniform float uTime,uProj,uSpeed,uWind,uDrift,uGust,uParty; uniform vec3 uC,uB; varying float vA;
+    uniforms: { uTime: U.time, uSnowT: U.snowT, uWhite: U.whiteout, uProj: U.proj, uDrift: U.drift, uGust: U.gust, uParty: U.party, uC: { value: center }, uB: { value: box }, uSpeed: { value: speed }, uWind: { value: wind }, uBright: { value: bright } },
+    vertexShader: `attribute float aSize; attribute float aSeed; attribute float aEx; uniform float uTime,uSnowT,uWhite,uProj,uSpeed,uWind,uDrift,uGust,uParty; uniform vec3 uC,uB; varying float vA;
     #include <fog_pars_vertex>
     void main(){
-      vec3 p = position; float t=uTime;
+      vec3 p = position; float t=uSnowT;
       p.y -= t*uSpeed*(.55+aSeed*.7);
       p.x += sin(t*.6+aSeed*40.)*.5 + uDrift*uWind + uGust*.3*sin(t*1.3+aSeed*9.);
       p.z += cos(t*.45+aSeed*23.)*.4;
@@ -29,8 +30,9 @@ export function snowfall(S, { count = 7000, center = new V3(0, 8, 0), box = new 
         p.xz = uC.xz + mat2(cs,-sn,sn,cs)*rl; p.y += uParty*sin(uTime*1.5 + length(rl)*.4)*.8; }
       vec4 mvPosition = modelViewMatrix*vec4(p,1.);
       float dz = -mvPosition.z;
-      gl_PointSize = min(aSize*uProj/max(dz,.05), 90.);
+      gl_PointSize = min(aSize*(1.+uWhite*.5)*uProj/max(dz,.05), 90.);
       vA = smoothstep(.25,1.6,dz)*(1.-smoothstep(.42,.5,max(abs(p.x-uC.x)/uB.x, abs(p.z-uC.z)/uB.z)));
+      if(aEx >= 0.) { vA *= smoothstep(aEx, aEx+.15, uWhite); if(vA < .001) gl_PointSize = 0.; }
       gl_Position = projectionMatrix*mvPosition;
       #include <fog_vertex>
     }`,

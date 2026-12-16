@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { V3, lerp, sstep } from '../core.js';
 import { hideGnome } from '../eggs.js';
 import { bulbs, glow, lightString } from '../lights.js';
-import { MAT } from '../materials.js';
+import { MAT, windowMat } from '../materials.js';
 import { PAL } from '../palette.js';
 import { cpuSmoke, snowfall } from '../particles.js';
 import { snowman } from '../props/animals.js';
@@ -13,7 +13,7 @@ import { shell, skyEggs } from './shell.js';
 import { sky } from '../sky.js';
 import { forest, mountains, terrain } from '../terrain.js';
 import { TEX } from '../textures.js';
-import { easeIO, fbm, reseed } from '../util/random.js';
+import { R, easeIO, fbm, reseed } from '../util/random.js';
 
 // ================================================================ SCENE — the night train
 export function sceneTrain() {
@@ -83,8 +83,8 @@ export function sceneTrain() {
   const dome = new THREE.Mesh(new THREE.SphereGeometry(0.42, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), MAT.gold); dome.position.set(0, 3.0, 2.6); loco.add(dome);
   box(loco, 2.5, 2.5, 2.6, 0, 2.7, -1.6, red); box(loco, 2.8, 0.14, 3.0, 0, 4.0, -1.6, black);
   const cr = new THREE.Mesh(new RoundedBoxGeometry(2.7, 0.18, 2.9, 2, 0.06), MAT.snow); cr.position.set(0, 4.14, -1.6); loco.add(cr);
-  for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.9), MAT.window); w.position.set(s * 1.26, 3.1, -1.6); w.rotation.y = s * Math.PI / 2; loco.add(w); }
-  const cw = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.7), MAT.window); cw.position.set(0, 3.35, -0.29); loco.add(cw);
+  for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.9), windowMat(R())); w.position.set(s * 1.26, 3.1, -1.6); w.rotation.y = s * Math.PI / 2; loco.add(w); }
+  const cw = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.7), windowMat(R())); cw.position.set(0, 3.35, -0.29); loco.add(cw);
   const cc = new THREE.Mesh(prism(2.2, 1.0, 0.9), red); cc.rotation.x = Math.PI / 2; cc.position.set(0, 1.0, 5.9); loco.add(cc);
   for (const s of [-1, 1]) for (const z of [0.5, 2.1, 3.7]) wheel(loco, 0.72, s * 1.1, z);
   for (const s of [-1, 1]) for (const z of [-1.6, -0.6]) wheel(loco, 0.45, s * 1.1, z);
@@ -109,7 +109,7 @@ export function sceneTrain() {
     const roof = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 10.0, 24, 1, false, -0.95, 1.9), black); roof.rotation.set(Math.PI / 2, 0, Math.PI); roof.position.y = 2.83; g.add(roof);
     const rs = new THREE.Mesh(new RoundedBoxGeometry(1.4, 0.14, 9.6, 2, 0.06), MAT.snow); rs.position.set(0, 4.34, 0); g.add(rs);
     box(g, 2.64, 0.08, 9.84, 0, 2.05, 0, MAT.gold);
-    for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const w = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.85), MAT.window); w.position.set(s * 1.31, 2.85, -3.9 + i * 1.3); w.rotation.y = s * Math.PI / 2; g.add(w); }
+    for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const w = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.85), windowMat(R())); w.position.set(s * 1.31, 2.85, -3.9 + i * 1.3); w.rotation.y = s * Math.PI / 2; g.add(w); }
     for (const s of [-1, 1]) lightString(g, [new V3(s * 1.36, 3.78, -4.9), new V3(s * 1.36, 3.78, 4.9)], { perSeg: 30, sag: 0.12, colors: k % 2 ? PAL.multi : PAL.classic, size: 0.05, intensity: 5.5, mode: k % 2, speed: 1.5, wire: false });
     for (const s of [-1, 1]) for (const z of [-3.6, -2.4, 2.4, 3.6]) wheel(g, 0.42, s * 1.1, z);
     if (k === 3) wreath(g, new V3(0, 2.8, -4.95), Math.PI, 0.4);
