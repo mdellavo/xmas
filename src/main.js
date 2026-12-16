@@ -5,6 +5,7 @@ import { Music } from './audio/music.js';
 import { updateCamera } from './camera.js';
 import { $, DATE, DUR, EGG, TR, U } from './core.js';
 import { partyUntil, secretKey } from './eggs/secrets.js';
+import { captureThumb, initPicker, isOpen as pickerOpen, pickerKey, thumbOf } from './picker.js';
 import { finalMat, fsq, renderScene, slots } from './post.js';
 import { MAXPR, PR, renderer, setPR } from './renderer.js';
 import { sceneBalcony } from './scenes/balcony.js';
@@ -51,7 +52,27 @@ export function resize() {
   U.proj.value = h * PR / (2 * Math.tan(THREE.MathUtils.degToRad(45) / 2));
 }
 // ---------------------------------------------------------------- UI
-export let cur = /^#s\d+$/.test(location.hash) ? +location.hash.slice(2) : 0, nxt = -1, tr = 0, curSlot = 0, paused = false, fade = 0;
+export let cur = /^#s\d+$/.test(location.hash) ? +location.hash.slice(2) : -1, nxt = -1, tr = 0, curSlot = 0, paused = false, fade = 0;
+// ---------------------------------------------------------------- playlist
+// Scenes play in a shuffled order; after the last one the deck is reshuffled (never repeating the scene just shown).
+// ?shuffle=0 plays them in order.
+const SHUFFLE = new URLSearchParams(location.search).get('shuffle') !== '0';
+let order = [], pos = 0;
+function deal(first) {
+  order = [...Array(builders.length).keys()];
+  if (SHUFFLE) for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  if (first >= 0) { order.splice(order.indexOf(first), 1); order.unshift(first); }
+  else if (order.length > 1 && order[0] === cur) order.push(order.shift());
+  pos = 0;
+}
+export function next() { if (nxt >= 0) return; if (++pos >= order.length) { if (SHUFFLE) deal(-1); else pos = 0; } go(order[pos]); }
+export function prev() { if (nxt >= 0) return; pos = (pos - 1 + order.length) % order.length; go(order[pos]); }
+// jump to a scene and carry on through the playlist from there
+export function jump(i) {
+  if (nxt >= 0 || i === cur) return;
+  const k = order.indexOf(i); order.splice(k, 1); if (k <= pos) pos--;
+  order.splice(pos + 1, 0, i); pos++; go(i);
+}
 export function go(i) {
   if (nxt >= 0) return;
   nxt = (i + scenes.length) % scenes.length; build(nxt); tr = 0; scenes[nxt].t = 0; scenes[nxt].seed = Math.random() * 500; Music.setAmbience(scenes[nxt].amb);
@@ -61,10 +82,12 @@ export function go(i) {
 }
 export function toggleFS() { try { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => { }); else document.exitFullscreen(); } catch { /* full screen not available (e.g. in an iframe) */ } }
 addEventListener('keydown', e => {
+  if (pickerOpen()) { pickerKey(e); return; }
   if (secretKey(e)) return;
+  if (pickerKey(e)) return;
   if (e.key === 'f' || e.key === 'F') toggleFS();
-  else if (e.key === 'ArrowRight') go(cur + 1);
-  else if (e.key === 'ArrowLeft') go(cur - 1);
+  else if (e.key === 'ArrowRight') next();
+  else if (e.key === 'ArrowLeft') prev();
   else if (e.key === ' ') { paused = !paused; hintEl.textContent = paused ? 'Paused · Space to resume' : HINT(); poke(); e.preventDefault(); }
   else if (e.key === 'h' || e.key === 'H') { hintEl.classList.add('off'); }
   else if (e.key === 'm' || e.key === 'M') { musicWanted = !Music.on; musicWanted ? Music.start() : Music.stop(); hintEl.textContent = HINT(); poke(); }
@@ -72,19 +95,21 @@ addEventListener('keydown', e => {
 });
 // Browsers only allow sound after a user gesture: the first click or key starts the music.
 export let musicWanted = true, ambWanted = true;
-export const HINT = () => `Double-click or F for full screen · ← → scenes · M music ${Music.on ? 'off' : 'on'} · N sounds ${Music.ambient ? 'off' : 'on'} · Space pause`;
+export const HINT = () => `Double-click or F for full screen · ← → scenes · G pick a scene · M music ${Music.on ? 'off' : 'on'} · N sounds ${Music.ambient ? 'off' : 'on'} · Space pause`;
 ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, e => {
   if (e.key && /^[mn]$/i.test(e.key)) return;
   Music.ensure(); Music.setAmbientOn(ambWanted);
   if (musicWanted && !Music.on) { Music.start(); hintEl.textContent = HINT(); }
 }, { capture: true }));
-addEventListener('dblclick', toggleFS);
+addEventListener('dblclick', e => { if (!pickerOpen() && !e.target.closest('#pickBtn')) toggleFS(); });
 export let idleT;
 export function poke() { document.body.classList.remove('idle'); hintEl.classList.remove('off'); clearTimeout(idleT); idleT = setTimeout(() => { document.body.classList.add('idle'); hintEl.classList.add('off'); }, 3500); }
 addEventListener('pointermove', poke);
 
 // ---------------------------------------------------------------- boot
 export const builders = [sceneCabin, sceneVillage, sceneTrain, sceneRoom, sceneLake, sceneToyShop, sceneChurch, sceneKitchen, sceneMarket, sceneRink, sceneBalcony, sceneReindeer, sceneSnowGlobe, sceneWorkshop, sceneBedroom, sceneLighthouse, sceneStation, sceneSkiLodge, sceneIceGarden, sceneLanternWood, sceneRooftops, sceneSledHill, sceneHarbour, sceneModelRailway, sceneArctic, sceneCanyon, sceneGreenhouse, sceneObservatory, scenePostOffice, sceneBakery, sceneTreehouse, sceneSleighRide];
+// titles for the scene picker before a scene is built (a built scene's own title wins)
+const TITLES = ['Cabin in the Pines', 'The Village Tree', 'The Night Train', 'By the Fireside', 'Lanterns on the Frozen Lake', 'The Toy Shop Window', 'Midnight at the Chapel', 'The Gingerbread Kitchen', 'The Christmas Market', 'Skating on the Square', 'Fireworks over the Valley', 'Reindeer in the Clearing', 'The Snow Globe', "Santa's Workshop", 'Christmas Eve', 'The Lighthouse', 'The Mountain Station', 'Ski Lodge after Dark', 'The Ice Garden', 'The Lantern Wood', 'Over the Rooftops', 'Sledding Hill', 'The Harbour', 'The Model Railway', 'Camp under the Aurora', 'The Frozen Falls', 'The Greenhouse', 'The Observatory', 'The Post Office', 'The Bakery', 'The Treehouse', 'Sleigh Ride'];
 export const scenes = new Array(builders.length);
 const BALCONY = builders.indexOf(sceneBalcony);
 function build(i) {
@@ -108,7 +133,9 @@ export let frames = 0, ftAcc = 0, lastAdj = 0;
 export async function boot() {
   const prog = $('prog');
   await loadAssets((d, n) => { prog.textContent = `unpacking ornaments ${d} of ${n}`; });
-  cur = Math.min(cur, builders.length - 1);
+  cur = cur < 0 ? Math.floor(Math.random() * builders.length) : Math.min(cur, builders.length - 1);
+  deal(cur);
+  initPicker({ count: () => builders.length, title: i => (scenes[i] && scenes[i].title) || TITLES[i], current: () => (nxt >= 0 ? nxt : cur), onPick: jump });
   prog.textContent = 'building the first scene';
   await new Promise(r => requestAnimationFrame(r));
   resize(); addEventListener('resize', resize);
@@ -119,7 +146,7 @@ export async function boot() {
   renderer.setAnimationLoop(frame);
   // the other scenes are built one at a time while the first one plays, next-in-line first
   for (let k = 1; k < builders.length; k++) {
-    const i = (cur + k) % builders.length;
+    const i = order[(pos + k) % order.length];
     await idle();
     if (!scenes[i]) { build(i); await warm(scenes[i]); }
   }
@@ -178,7 +205,7 @@ export function frame() {
   fade = Math.min(1, fade + dt / 2.5);
   const A = scenes[cur];
   A.t += dt; A._dt = dt; for (const u of A.ups) u(t, dt, A); updateCamera(A);
-  if (!paused && nxt < 0 && A.t > DUR) go(cur + 1);
+  if (!paused && !pickerOpen() && nxt < 0 && A.t > DUR) next();
   perScene(A); const texA = renderScene(A, slots[curSlot]);
   let texB = null;
   if (nxt >= 0) {
@@ -194,7 +221,9 @@ export function frame() {
   finalMat.uniforms.uFrost.value = Math.min(1, frostK) * (nxt >= 0 ? 1 - tr : 1);
   perScene(A); finalMat.uniforms.uDuskF.value = U.dusk.value;
   renderer.setRenderTarget(null); fsq.render(renderer);
-  if (nxt >= 0 && tr >= 1) { cur = nxt; nxt = -1; curSlot = 1 - curSlot; if (paused) scenes[cur].t = 0; }
+  // a thumbnail for the picker, the first time a scene has settled in on screen
+  if (nxt < 0 && A.t > 5 && !A.thumbed && U.globe.value < 0.01 && fade >= 1) { A.thumbed = true; if (!thumbOf(A.title)) captureThumb(A.title, renderer.domElement); }
+  if (nxt >= 0 && tr >= 1) { cur = nxt; nxt = -1; curSlot = 1 - curSlot; if (paused) scenes[cur].t = 0; history.replaceState(null, '', '#s' + cur); }
   for (const sc of [A, nxt >= 0 ? scenes[nxt] : null]) if (sc && sc.S.fog && sc.fogD) sc.S.fog.density = sc.fogD * (1 + 2.2 * U.whiteout.value * (sc.outdoor ? 1 : 0.3));
   // adaptive resolution
   frames++; ftAcc += dt;

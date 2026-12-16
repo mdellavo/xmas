@@ -11,11 +11,14 @@ Live at https://xmas.quuux.org
 | Click | Start the music and ambient sound (browsers need a click before playing audio) |
 | Double-click or `F` | Full screen |
 | `←` `→` | Previous / next scene |
+| `G` | Scene picker (or the Scenes button in the corner) |
 | `Space` | Pause |
 | `M` | Music on or off |
 | `N` | Ambient sound on or off |
 
-Add `#s3` (any scene number from 0 to 31) to the URL to start on a particular scene.
+Scenes play in a shuffled order that is reshuffled after every full round. Add `#s3` (any scene number from 0 to 31) to the URL to start on a particular scene; the address follows the scene on screen, so it can be bookmarked. Add `?shuffle=0` to play them in order.
+
+The scene picker shows a thumbnail of each scene once it has played, kept in the browser's local storage.
 
 Add `?date=12-24` or `?date=12-31T23:59:20` to the URL to pretend it's another day or time, to try the date-based surprises.
 

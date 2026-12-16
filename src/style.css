@@ -13,4 +13,24 @@ body.idle{cursor:none}
 #loader div{font:italic 500 30px "Cormorant Garamond",Georgia,serif;color:#ffd9a8;text-align:center}
 #loader small{display:block;margin-top:12px;font:13px Inter,system-ui,sans-serif;color:rgba(255,255,255,.55);font-style:normal}
 #err{position:fixed;inset:auto 0 20px 0;text-align:center;color:#ff9a8a;font-size:14px}
-@media (prefers-reduced-motion:reduce){#title,#hint,#loader{transition:none}}
+#pickBtn{position:fixed;right:22px;bottom:22px;z-index:3;font:14px Inter,system-ui,sans-serif;color:rgba(255,255,255,.88);cursor:pointer;
+  padding:9px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(10,12,24,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  transition:opacity 1s ease,background .2s ease}
+#pickBtn:hover,#pickBtn:focus-visible{background:rgba(40,44,70,.7);outline:none}
+body.idle #pickBtn{opacity:0;pointer-events:none}
+#picker{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;padding:4vh 4vw;box-sizing:border-box;
+  background:rgba(4,6,14,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;pointer-events:none;transition:opacity .35s ease}
+#picker.on{opacity:1;pointer-events:auto;cursor:auto}
+.pk-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:2.2vh;font:italic 500 clamp(26px,3vw,40px) "Cormorant Garamond",Georgia,serif;color:#ffd9a8}
+.pk-close{font:300 32px/1 Inter,system-ui,sans-serif;color:rgba(255,255,255,.75);background:none;border:0;cursor:pointer;padding:4px 10px}
+.pk-close:hover{color:#fff}
+.pk-grid{flex:1;min-height:0;overflow-y:auto;display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;align-content:start;padding:4px}
+.pk-card{all:unset;display:flex;flex-direction:column;cursor:pointer;border-radius:10px;overflow:hidden;background:rgba(255,255,255,.04);outline:1px solid rgba(255,255,255,.08);
+  transition:transform .2s ease,outline-color .2s ease,background .2s ease}
+.pk-card.focus{transform:translateY(-3px);outline:2px solid rgba(255,210,150,.85);background:rgba(255,255,255,.08)}
+.pk-card.cur .pk-t::after{content:" · now playing";color:#ffcf8a}
+.pk-img{aspect-ratio:16/9;background:linear-gradient(160deg,#1a2550,#0a0f24 60%,#2a1a20) center/cover no-repeat;display:grid;place-items:center}
+.pk-img span{font-size:34px;color:rgba(255,255,255,.25)}
+.pk-t{padding:9px 12px 11px;font-size:14px;color:rgba(255,255,255,.88)}
+.pk-foot{margin-top:1.6vh;font-size:13px;color:rgba(255,255,255,.5);text-align:center}
+@media (prefers-reduced-motion:reduce){#title,#hint,#loader,#picker,.pk-card,#pickBtn{transition:none}}
