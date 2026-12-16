@@ -15,8 +15,10 @@ export class DofPass extends Pass {
         vec4 c0 = texture2D(tColor, vUv);
         float z = lin(texture2D(tDepth, vUv).r), cc = coc(z);
         vec3 acc = c0.rgb; float ws = 1.;
-        for(int i=0;i<28;i++){
-          float fi = float(i), r = sqrt((fi+.5)/28.)*9., a = fi*2.39996;
+        // rotate the spiral per pixel so small bright lights fill a smooth disc instead of a sparse, blocky pattern
+        float rot = 6.2832*fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
+        for(int i=0;i<64;i++){
+          float fi = float(i), r = sqrt((fi+.5)/64.)*9., a = fi*2.39996 + rot;
           vec2 uv = vUv + vec2(cos(a),sin(a))*r/uRes;
           float sz = lin(texture2D(tDepth, uv).r), sc = coc(sz);
           if(sz > z) sc = min(sc, cc*1.5 + .5);
