@@ -67,11 +67,11 @@ export function sceneTreehouse() {
   // lit windows with a blanket fort glowing inside, and a round window in the gable
   const inside = new THREE.Group(); inside.position.set(0, 0, 0); hut.add(inside);
   const wm = windowMat(0.71); wm.uniforms.uI.value = 1.6;
-  for (const x of [-0.75, 0.75]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.6), wm); w.position.set(x, 1.15, HD / 2 + 0.01); hut.add(w); const f = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.7, 0.06), MAT.darkWood); f.position.set(x, 1.15, HD / 2 - 0.02); f.scale.set(1, 1, 1); hut.add(f); }
+  for (const x of [-0.75, 0.75]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.6), wm); w.position.set(x, 1.15, HD / 2 + 0.035); hut.add(w); const f = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.7, 0.06), MAT.darkWood); f.position.set(x, 1.15, HD / 2 - 0.02); hut.add(f); }
   const fortCols = [0xc02a2a, 0x2a6aa0, 0xe0b030];
-  fortCols.forEach((c, i) => { const cl = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.3), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.55 })); cl.position.set(-0.9 + i * 0.6, 0.95, HD / 2 + 0.02); cl.rotation.z = (i - 1) * 0.35; hut.add(cl); });
+  fortCols.forEach((c, i) => { const cl = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.3), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.55, depthWrite: false })); cl.position.set(-0.9 + i * 0.6, 0.95, HD / 2 + 0.07); cl.rotation.z = (i - 1) * 0.35; hut.add(cl); });
   const door = new THREE.Mesh(new RoundedBoxGeometry(0.9, 1.6, 0.08, 2, 0.03), MAT.darkWood); door.position.set(HW / 2 + 0.01, 0.8, 0.2); door.rotation.y = Math.PI / 2; hut.add(door);
-  const rw = new THREE.Mesh(new THREE.CircleGeometry(0.25, 20), wm); rw.position.set(0, HH + 0.5, HD / 2 + 0.01); hut.add(rw);
+  const rw = new THREE.Mesh(new THREE.CircleGeometry(0.25, 20), wm); rw.position.set(0, HH + 0.5, HD / 2 + 0.03); hut.add(rw);
   const inL = new THREE.PointLight(0xffa860, 8, 0, 2); inL.position.set(0, 1.2, HD / 2 + 0.6); hut.add(inL); flicker(ups, inL, 8, 0.08, 0.5);
   // torch beams waving out of the windows
   const beams = [-0.75, 0.75].map((x, i) => { const g = new THREE.Group(); g.position.set(x, 1.2, HD / 2); hut.add(g); lightShaft(g, { pos: new V3(), dir: new V3(0, 0, 1), length: 14, r0: 0.08, r1: 1.4, color: 0xfff0c8, intensity: 0.1, dust: 1.4 }); g.userData.ph = i * 2.3; return g; });
