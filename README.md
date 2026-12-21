@@ -18,6 +18,8 @@ Live at https://xmas.quuux.org
 
 Scenes play in a shuffled order that is reshuffled after every full round. Add `#s3` (any scene number from 0 to 31) to the URL to start on a particular scene; the address follows the scene on screen, so it can be bookmarked. Add `?shuffle=0` to play them in order.
 
+Add `?quality=high` for sharper rendering on a fast GPU: the screen's full resolution (never dropping below 1×), 8× MSAA, 4096 px moon shadows and smoother bokeh. `?quality=ultra` also renders at up to twice the screen's resolution and scales it down, for screenshots and recordings. Parameters combine, as in `?quality=high&shuffle=0#s3`. The presets are in `src/quality.js`.
+
 The scene picker shows a thumbnail of each scene once it has played, kept in the browser's local storage.
 
 Add `?date=12-24` or `?date=12-31T23:59:20` to the URL to pretend it's another day or time, to try the date-based surprises.

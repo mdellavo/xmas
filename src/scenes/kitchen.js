@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Q } from '../quality.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { model } from '../assets.js';
@@ -136,7 +137,7 @@ export function sceneKitchen() {
   const shade = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.2, 28, 1, true), new THREE.MeshStandardMaterial({ color: 0x1d4a34, roughness: 0.5, side: THREE.DoubleSide, metalness: 0.3 })); pend.add(shade);
   const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.8, 6), MAT.wire); cord.position.y = 0.45; pend.add(cord);
   const bulbM = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), MAT.lampGlass); bulbM.position.y = -0.07; pend.add(bulbM); glow(pend, new V3(0, -0.08, 0), 0xffc080, 0.8, 0.5);
-  const pL = new THREE.PointLight(0xffb070, 3.5, 0, 2); pL.position.set(0, 1.9, 0.6); pL.castShadow = true; pL.shadow.mapSize.set(512, 512); pL.shadow.bias = -0.002; pL.shadow.radius = 4; S.add(pL);
+  const pL = new THREE.PointLight(0xffb070, 3.5, 0, 2); pL.position.set(0, 1.9, 0.6); pL.castShadow = true; pL.shadow.mapSize.setScalar(Q.lampShadow); pL.shadow.bias = -0.002; pL.shadow.radius = 4; S.add(pL);
   // table and the baking
   const tbl = model(S, 'WoodenTable_01', { pos: [0, 0, 0.6], scale: [1, 1.4, 1.15] });
   if (!tbl) { const t2 = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.06, 0.76), MAT.darkWood); t2.position.set(0, 0.74, 0.6); S.add(t2); }

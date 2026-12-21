@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Q } from './quality.js';
 
 // ---------------------------------------------------------------- renderer
 export const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
@@ -10,6 +11,6 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = false;
 document.body.prepend(renderer.domElement);
 export const maxAniso = renderer.capabilities.getMaxAnisotropy();
-export const MAXPR = Math.min(window.devicePixelRatio || 1, 1.5);
-export let PR = Math.min(MAXPR, 1.25);
+export const MAXPR = Q.maxPR, MINPR = Math.min(Q.minPR, Q.maxPR);
+export let PR = Q.startPR;
 export function setPR(v) { PR = v; }

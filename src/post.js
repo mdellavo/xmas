@@ -6,12 +6,13 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { U } from './core.js';
 import { DofPass } from './fx/dof.js';
+import { Q } from './quality.js';
 import { renderer } from './renderer.js';
 import { GLSL_NOISE } from './shaders.js';
 
 // ---------------------------------------------------------------- post / composition
 export function makeSlot() {
-  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4) });
+  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: Math.min(Q.msaa, renderer.capabilities.maxSamples), depthTexture: new THREE.DepthTexture(4, 4) });
   const c = new EffectComposer(renderer, rt); c.renderToScreen = false;
   if (!c.renderTarget2.depthTexture) c.renderTarget2.depthTexture = new THREE.DepthTexture(4, 4);
   const rp = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera()); c.addPass(rp);

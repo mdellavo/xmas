@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Q } from './quality.js';
 import { Col, U, V3 } from './core.js';
 import { flicker, glow } from './lights.js';
 import { MAT } from './materials.js';
@@ -128,7 +129,7 @@ export function fire(S, pos, { scale = 1, light = true, intensity = 30, embers =
   if (light) {
     const L = new THREE.PointLight(0xff8a3a, intensity, 0, 2);
     L.position.copy(pos).add(lightOffset.clone().multiplyScalar(scale)); S.add(L);
-    if (shadow) { L.castShadow = true; L.shadow.mapSize.set(512, 512); L.shadow.bias = -0.002; L.shadow.radius = 4; }
+    if (shadow) { L.castShadow = true; L.shadow.mapSize.setScalar(Q.lampShadow); L.shadow.bias = -0.002; L.shadow.radius = 4; }
     flicker(ups, L, intensity, 0.28, 1.3);
     const base = L.position.clone(); ups.push(t => { L.position.x = base.x + Math.sin(t * 9.1) * 0.04; L.position.y = base.y + Math.sin(t * 6.7) * 0.05; });
   }

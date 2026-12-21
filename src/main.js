@@ -7,7 +7,7 @@ import { $, DATE, DUR, EGG, TR, U } from './core.js';
 import { partyUntil, secretKey } from './eggs/secrets.js';
 import { captureThumb, initPicker, isOpen as pickerOpen, pickerKey, thumbOf } from './picker.js';
 import { finalMat, fsq, renderScene, slots } from './post.js';
-import { MAXPR, PR, renderer, setPR } from './renderer.js';
+import { MAXPR, MINPR, PR, renderer, setPR } from './renderer.js';
 import { sceneBalcony } from './scenes/balcony.js';
 import { sceneCabin } from './scenes/cabin.js';
 import { sceneChurch } from './scenes/church.js';
@@ -229,7 +229,7 @@ export function frame() {
   frames++; ftAcc += dt;
   if (t - lastAdj > 3 && frames > 60) {
     const avg = ftAcc / frames;
-    if (avg > 0.024 && PR > 0.6) { setPR(Math.max(0.6, PR - 0.1)); resize(); }
+    if (avg > 0.024 && PR > MINPR) { setPR(Math.max(MINPR, PR - 0.1)); resize(); }
     else if (avg < 0.0135 && PR < MAXPR) { setPR(Math.min(MAXPR, PR + 0.05)); resize(); }
     frames = 0; ftAcc = 0; lastAdj = t;
   }
