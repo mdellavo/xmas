@@ -15,6 +15,7 @@ Live at https://xmas.quuux.org
 | `Space` | Pause |
 | `M` | Music on or off |
 | `N` | Ambient sound on or off |
+| `H` | Hide the hint line |
 
 Scenes play in a shuffled order that is reshuffled after every full round. Add `#s3` (any scene number from 0 to 31) to the URL to start on a particular scene; the address follows the scene on screen, so it can be bookmarked. Add `?shuffle=0` to play them in order.
 
@@ -45,11 +46,13 @@ index.html              page shell: loader, title and hint overlays
 src/
   main.js               entry point: boot, scene builders, frame loop, keyboard and pointer input
   core.js               shared constants and uniforms (scene length, time, party mode, ...)
+  quality.js            rendering presets selected by ?quality=
   renderer.js           WebGLRenderer and adaptive pixel ratio
   assets.js             loads the Poly Haven models and HDRIs
   textures.js           procedural canvas textures (wood, stone, cobbles, frost, ...)
   shaders.js            GLSL snippets and world-position injection
   materials.js          shared materials (snow, ice, walls, bulbs, ...)
+  palette.js            shared light and colour palettes
   lights.js             light strings, glows, flickering lights
   sky.js                sky dome (stars, moon, aurora) and environment maps
   terrain.js            snowy terrain, pine trees, mountains
@@ -59,6 +62,7 @@ src/
   eggs.js               easter eggs (gnome, elf, carolers, constellation, ...)
   eggs/                 typed secrets, critters (cats, penguins, owls, Rudolph) and mischief (snowballs, hats, cuckoo clock, mistletoe)
   ui.js                 title and hint overlays
+  picker.js             scene picker grid and its thumbnails
   style.css
   audio/music.js        Web Audio synthesized carols, choir and ambience
   fx/                   depth of field (hexagonal bokeh), fireworks, sky events, light shafts, sparks, breath,
@@ -101,3 +105,5 @@ Everything else, including textures, trees, buildings, people and music, is gene
 ## Deployment
 
 Each push to `main` runs `.github/workflows/deploy.yml`, which lints, builds, and publishes `dist/` to GitHub Pages. The repo's Pages source must be set to **GitHub Actions** (Settings → Pages). `public/CNAME` sets the custom domain, and the DNS record for `xmas.quuux.org` is managed in the `deploy` repo's Terraform.
+
+`CHANGELOG.md` lists notable changes by date and is maintained by hand. Only `dist/` is published, so the repo's Markdown files are not part of the site.
