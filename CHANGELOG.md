@@ -8,6 +8,9 @@ Notable changes by date. Add an entry under the date when you make a notable cha
 - Added this changelog
 - Ignored log and .env files in .gitignore
 - Licensed the project under the GNU General Public License v3.0 or later
+- Upgraded three.js from 0.170.0 to 0.188.0, moving to its `Timer`, `HDRLoader` and `PCFShadowMap` replacements for deprecated APIs
+- Updated Vite and globals, and the GitHub Actions in the deploy workflow to their current major versions
+- Added Dependabot for weekly npm and GitHub Actions updates
 
 ## 2026-12-21
 

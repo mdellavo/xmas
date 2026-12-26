@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { Col } from './core.js';
 import { maxAniso } from './renderer.js';
 
@@ -26,7 +26,7 @@ export function prepModel(id, root) {
   });
 }
 export async function loadAssets(onProg) {
-  const gl = new GLTFLoader(), rl = new RGBELoader(); let done = 0; const total = MODEL_IDS.length + HDRI_IDS.length;
+  const gl = new GLTFLoader(), rl = new HDRLoader(); let done = 0; const total = MODEL_IDS.length + HDRI_IDS.length;
   const tick = () => onProg(++done, total);
   await Promise.all([
     ...MODEL_IDS.map(id => gl.loadAsync(`assets/models/${id}/${id}.json`).then(g => { prepModel(id, g.scene); MODELS[id] = g.scene; }).catch(e => console.warn('model failed', id, e.message)).finally(tick)),
