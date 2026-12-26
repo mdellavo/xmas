@@ -8,7 +8,7 @@ Winter lights: a static, full-screen WebGL slideshow of Christmas scenes built w
 - `src/scenes/` one module per scene; `src/fx/`, `src/props/`, `src/eggs/` shared effects, props and easter eggs.
 - `public/` copied to `dist/` unchanged: Poly Haven models (glTF JSON with embedded buffers), base64 HDRIs, `CNAME`.
 - `.github/workflows/deploy.yml` lint, build and publish `dist/` on push to `main`.
-- `.github/workflows/changelog.yml` + `scripts/changelog.sh` regenerate `CHANGELOG.md`.
+- `CHANGELOG.md` notable changes by date, maintained by hand.
 
 ## Commands
 
@@ -22,7 +22,7 @@ npm run build     # production bundle in dist/
 npm run preview   # serve dist/ at http://localhost:4173
 ```
 
-There is no test suite. Verify a change with `npm run lint` and `npm run build` (both must pass; CI runs them), then check it visually in `npm run dev`. Useful URL parameters: `#s<n>` to open scene n, `?shuffle=0`, `?quality=high|ultra`, `?date=12-24`.
+There is no test suite. Verify a change with `npm run lint` and `npm run build` (both must pass; CI runs them), then check it visually in `npm run dev`. For a notable change, add a bullet to `CHANGELOG.md` under today's date (`## YYYY-MM-DD`, newest first; create the heading if needed). Useful URL parameters: `#s<n>` to open scene n, `?shuffle=0`, `?quality=high|ultra`, `?date=12-24`.
 
 ## Conventions
 
@@ -34,6 +34,5 @@ There is no test suite. Verify a change with `npm run lint` and `npm run build` 
 
 ## Do not
 
-- Edit `CHANGELOG.md` by hand; it is regenerated on every push to `main`.
 - Change `public/CNAME`, Pages settings or the deploy workflow without being asked; the DNS record lives in a separate Terraform repo.
 - Commit secrets, `node_modules/` or `dist/`.

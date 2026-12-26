@@ -73,7 +73,6 @@ src/
 public/
   assets/               models and HDRIs, copied to dist/ unchanged
   CNAME                 custom domain for GitHub Pages
-scripts/changelog.sh    regenerates CHANGELOG.md from git history
 ```
 
 Some effects depend on the visit rather than the scene. Outdoors, snow slowly settles on upward-facing surfaces, and a gust of wind sweeps through now and then. Some visits begin at blue hour and darken into night, and some get a frosted lens. Fires shimmer the air above them. On Christmas morning (6–11 am on 25 December) the outdoor skies show a dawn glow.
@@ -107,4 +106,4 @@ Everything else, including textures, trees, buildings, people and music, is gene
 
 Each push to `main` runs `.github/workflows/deploy.yml`, which lints, builds, and publishes `dist/` to GitHub Pages. The repo's Pages source must be set to **GitHub Actions** (Settings → Pages). `public/CNAME` sets the custom domain, and the DNS record for `xmas.quuux.org` is managed in the `deploy` repo's Terraform.
 
-`CHANGELOG.md` is generated from the git history by `scripts/changelog.sh`; `.github/workflows/changelog.yml` regenerates and commits it on every push to `main`, so don't edit it by hand. Only `dist/` is published, so the repo's Markdown files are not part of the site.
+`CHANGELOG.md` lists notable changes by date and is maintained by hand. Only `dist/` is published, so the repo's Markdown files are not part of the site.
