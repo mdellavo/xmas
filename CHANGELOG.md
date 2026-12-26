@@ -7,6 +7,7 @@ Notable changes by date. Add an entry under the date when you make a notable cha
 - Refreshed the README and added an AGENTS.md guide for coding agents
 - Added this changelog
 - Ignored log and .env files in .gitignore
+- Licensed the project under the GNU General Public License v3.0 or later
 
 ## 2026-12-21
 

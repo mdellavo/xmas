@@ -107,3 +107,7 @@ Everything else, including textures, trees, buildings, people and music, is gene
 Each push to `main` runs `.github/workflows/deploy.yml`, which lints, builds, and publishes `dist/` to GitHub Pages. The repo's Pages source must be set to **GitHub Actions** (Settings → Pages). `public/CNAME` sets the custom domain, and the DNS record for `xmas.quuux.org` is managed in the `deploy` repo's Terraform.
 
 `CHANGELOG.md` lists notable changes by date and is maintained by hand. Only `dist/` is published, so the repo's Markdown files are not part of the site.
+
+## License
+
+The code is licensed under the GNU General Public License v3.0 or later; see [LICENSE](LICENSE). Third-party art, models and audio keep their own licenses, as credited above.
