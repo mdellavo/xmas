@@ -128,7 +128,7 @@ async function warm(sc) {
   try { await renderer.compileAsync(sc.S, sc.camera); } catch { /* precompiling is only a warm-up; shaders still compile on first draw */ }
 }
 const idle = () => new Promise(r => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 400 }) : setTimeout(r, 50)));
-export const clock = new THREE.Clock();
+export const clock = new THREE.Timer();
 export let frames = 0, ftAcc = 0, lastAdj = 0;
 export async function boot() {
   const prog = $('prog');
@@ -142,7 +142,7 @@ export async function boot() {
   const first = build(cur); await warm(first); renderScene(first, slots[0]);
   $('loader').classList.add('off');
   showTitle(first.title); poke(); Music.setAmbience(first.amb); window.__ready = true; window.__music = Music; window.__scenes = scenes;
-  clock.start();
+  clock.connect(document); clock.reset();
   renderer.setAnimationLoop(frame);
   // the other scenes are built one at a time while the first one plays, next-in-line first
   for (let k = 1; k < builders.length; k++) {
@@ -189,7 +189,7 @@ function newYear(t) {
 // per-scene colour grade: [r, g, b] tint, saturation, contrast
 function setGrade(v, con, sc) { const g = sc.grade || {}; const tn = g.tint || [1, 1, 1]; v.set(tn[0], tn[1], tn[2], g.sat ?? 1); finalMat.uniforms[con].value = g.con ?? 1; }
 export function frame() {
-  const dt = Math.min(clock.getDelta(), 0.05);
+  clock.update(); const dt = Math.min(clock.getDelta(), 0.05);
   U.time.value += dt; const t = U.time.value;
   U.party.value += ((partyUntil > t ? 1 : 0) - U.party.value) * Math.min(1, dt * 1.2);
   U.gust.value = Math.pow(vn(t * 0.11 + 3.3), 2) * 1.4; U.drift.value += (0.6 + U.gust.value + U.whiteout.value * 2.5) * dt;
